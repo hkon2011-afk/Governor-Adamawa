@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Office of the Governor — Adamawa State</title>
+<meta name="description" content="An executive fiscal simulation of governing Adamawa State, Nigeria — manage FAAC, IGR, salaries, pensions and crises.">
+<style>
+  /* ===================== DESIGN TOKENS ===================== */
+  :root{
+    --bg: #F3ECDD;
+    --bg-elevated: #FBF7EE;
+    --bg-sunken: #E8DEC7;
+    --ink: #241C13;
+    --ink-muted: #5C5040;
+    --ink-faint: #8A7C64;
+    --line: #D9CBAE;
+    --line-strong: #C3B389;
+    --clay: #A6522A;
+    --clay-strong: #7E3D1E;
+    --clay-tint: #E9C7AC;
+    --millet: #93701A;
+    --benue: #235E53;
+    --benue-tint: #CFE3DD;
+    --alarm: #932E22;
+    --alarm-tint: #EAC9C1;
+    --warn: #8A6A16;
+    --warn-tint: #EFDFAE;
+    --shadow: 0 1px 2px rgba(36,28,19,0.06), 0 8px 24px -12px rgba(36,28,19,0.20);
+    --radius-s: 4px;
+    --radius-m: 7px;
+    --serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+    --sans: -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --mono: 'SF Mono', 'Cascadia Mono', 'Consolas', 'Liberation Mono', monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg: #16130F;
+      --bg-elevated: #1E1911;
+      --bg-sunken: #100E0A;
+      --ink: #F1E8D6;
+      --ink-muted: #C1AF8C;
+      --ink-faint: #8C7C5D;
+      --line: #382E1F;
+      --line-strong: #4A3D28;
+      --clay: #E38A50;
+      --clay-strong: #F3AC77;
+      --clay-tint: #4A3320;
+      --millet: #D8B948;
+      --benue: #5FAC9A;
+      --benue-tint: #1D332E;
+      --alarm: #E2695A;
+      --alarm-tint: #3D231F;
+      --warn: #D8B948;
+      --warn-tint: #3A2F17;
+      --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 10px 28px -14px rgba(0,0,0,0.65);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg: #16130F; --bg-elevated: #1E1911; --bg-sunken: #100E0A;
+    --ink: #F1E8D6; --ink-muted: #C1AF8C; --ink-faint: #8C7C5D;
+    --line: #382E1F; --line-strong: #4A3D28;
+    --clay: #E38A50; --clay-strong: #F3AC77; --clay-tint: #4A3320;
+    --millet: #D8B948; --benue: #5FAC9A; --benue-tint: #1D332E;
+    --alarm: #E2695A; --alarm-tint: #3D231F; --warn: #D8B948; --warn-tint: #3A2F17;
+    --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 10px 28px -14px rgba(0,0,0,0.65);
+  }
+  :root[data-theme="light"]{
+    --bg: #F3ECDD; --bg-elevated: #FBF7EE; --bg-sunken: #E8DEC7;
+    --ink: #241C13; --ink-muted: #5C5040; --ink-faint: #8A7C64;
+    --line: #D9CBAE; --line-strong: #C3B389;
+    --clay: #A6522A; --clay-strong: #7E3D1E; --clay-tint: #E9C7AC;
+    --millet: #93701A; --benue: #235E53; --benue-tint: #CFE3DD;
+    --alarm: #932E22; --alarm-tint: #EAC9C1; --warn: #8A6A16; --warn-tint: #EFDFAE;
+    --shadow: 0 1px 2px rgba(36,28,19,0.06), 0 8px 24px -12px rgba(36,28,19,0.20);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:15px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--clay-tint);}
+  h1,h2,h3{font-family:var(--serif); font-weight:600; text-wrap:balance; margin:0;}
+  .mono, .num{font-family:var(--mono); font-variant-numeric:tabular-nums;}
+  button{font-family:inherit; cursor:pointer;}
+  :focus-visible{outline:2px solid var(--clay); outline-offset:2px;}
+  a{color:var(--clay);}
+
+  .app-shell{max-width:1180px; margin:0 auto; padding:0 20px 64px;}
+
+  /* ===================== INTRO SCREEN ===================== */
+  #intro{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:32px 20px; background:
+      radial-gradient(ellipse at 20% -10%, var(--clay-tint) 0%, transparent 55%),
+      var(--bg);
+  }
+  .intro-card{
+    max-width:640px; width:100%; background:var(--bg-elevated);
+    border:1px solid var(--line); border-radius:var(--radius-m);
+    box-shadow:var(--shadow); padding:40px 44px 36px;
+  }
+  .seal-row{display:flex; align-items:center; gap:14px; margin-bottom:22px;}
+  .eyebrow{
+    font-family:var(--sans); font-size:11.5px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--clay); font-weight:700;
+  }
+  .intro-card h1{font-size:2.05rem; line-height:1.15; margin-bottom:6px;}
+  .intro-card .sub{color:var(--ink-muted); font-size:14.5px; margin-bottom:22px;}
+  .brief{
+    font-size:14px; color:var(--ink-muted); border-left:2px solid var(--line-strong);
+    padding-left:16px; margin:20px 0 26px; line-height:1.65;
+  }
+  .brief strong{color:var(--ink); font-weight:600;}
+  .field-label{font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-faint); display:block; margin-bottom:6px;}
+  #govName{
+    width:100%; padding:11px 13px; font-size:15px; font-family:var(--serif);
+    background:var(--bg); border:1px solid var(--line-strong); border-radius:var(--radius-s);
+    color:var(--ink); margin-bottom:22px;
+  }
+  #govName:focus{border-color:var(--clay);}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px; justify-content:center;
+    border:1px solid var(--line-strong); background:var(--bg-elevated); color:var(--ink);
+    padding:11px 20px; border-radius:var(--radius-s); font-size:14px; font-weight:600;
+    transition:transform .12s ease, border-color .12s ease, background .12s ease;
+  }
+  .btn:hover{border-color:var(--clay); transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn-primary{background:var(--clay); border-color:var(--clay); color:#FBF3E8;}
+  .btn-primary:hover{background:var(--clay-strong); border-color:var(--clay-strong);}
+  .btn-block{width:100%;}
+  .btn-ghost{background:transparent;}
+  .btn:disabled{opacity:.45; cursor:not-allowed; transform:none;}
+  .btn-sm{padding:7px 12px; font-size:12.5px;}
+
+  .data-chip-row{display:flex; flex-wrap:wrap; gap:8px; margin:18px 0 4px;}
+  .data-chip{
+    font-family:var(--mono); font-size:11px; color:var(--ink-muted);
+    background:var(--bg-sunken); border:1px solid var(--line); border-radius:100px;
+    padding:4px 10px;
+  }
+
+  /* ===================== GAME SHELL ===================== */
+  #game{display:none;}
+  header.masthead{
+    position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line);
+    padding-top:18px;
+  }
+  .masthead-top{display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; padding-bottom:12px;}
+  .masthead-title{display:flex; align-items:center; gap:12px;}
+  .masthead-title h1{font-size:1.28rem;}
+  .masthead-title .place{color:var(--ink-muted); font-size:12.5px; font-family:var(--sans);}
+  .masthead-right{display:flex; align-items:center; gap:14px; font-size:12.5px; color:var(--ink-muted);}
+  .term-track{width:140px; height:5px; border-radius:3px; background:var(--bg-sunken); overflow:hidden; border:1px solid var(--line);}
+  .term-track > i{display:block; height:100%; background:var(--clay); width:0%;}
+
+  .stat-strip{
+    display:grid; grid-template-columns:repeat(8,1fr); gap:1px;
+    background:var(--line); border:1px solid var(--line); border-radius:var(--radius-s) var(--radius-s) 0 0;
+    overflow:hidden; margin-bottom:0;
+  }
+  .stat{
+    background:var(--bg-elevated); padding:10px 12px 11px; min-width:0;
+  }
+  .stat .k{font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-faint); display:flex; align-items:center; gap:5px; margin-bottom:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .stat .v{font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:15px; font-weight:600; white-space:nowrap;}
+  .stat .v.neg{color:var(--alarm);}
+  .stat-bar{height:3px; border-radius:2px; background:var(--bg-sunken); margin-top:6px; overflow:hidden;}
+  .stat-bar > i{display:block; height:100%;}
+  .b-benue{background:var(--benue);} .b-clay{background:var(--clay);} .b-millet{background:var(--millet);} .b-alarm{background:var(--alarm);}
+
+  main.workspace{padding-top:22px; display:grid; grid-template-columns:1.62fr 1fr; gap:20px; align-items:start;}
+  @media (max-width:920px){ main.workspace{grid-template-columns:1fr;} .stat-strip{grid-template-columns:repeat(4,1fr);} }
+
+  .panel{
+    background:var(--bg-elevated); border:1px solid var(--line); border-radius:var(--radius-m);
+    box-shadow:var(--shadow);
+  }
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:14px 18px; border-bottom:1px solid var(--line);
+  }
+  .panel-head h2{font-size:1.02rem;}
+  .panel-head .tag{font-size:11px; color:var(--ink-faint); font-family:var(--mono);}
+  .panel-body{padding:18px;}
+
+  /* Desk / memo card */
+  #desk .panel-body{min-height:230px; display:flex; flex-direction:column; gap:14px;}
+  .memo-kicker{display:flex; align-items:center; gap:8px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; font-weight:700;}
+  .memo-kicker.crisis{color:var(--alarm);}
+  .memo-kicker.routine{color:var(--ink-faint);}
+  .memo-kicker.good{color:var(--benue);}
+  .memo-kicker.info{color:var(--millet);}
+  #deskTitle{font-size:1.32rem; line-height:1.25;}
+  #deskBody{color:var(--ink-muted); font-size:14.5px; line-height:1.65;}
+  #deskChoices{display:flex; flex-direction:column; gap:8px; margin-top:4px;}
+  .choice-btn{
+    text-align:left; background:var(--bg); border:1px solid var(--line-strong); border-radius:var(--radius-s);
+    padding:11px 14px; font-size:13.5px; color:var(--ink); display:flex; flex-direction:column; gap:3px;
+  }
+  .choice-btn:hover{border-color:var(--clay); background:var(--bg-elevated);}
+  .choice-btn .c-label{font-weight:600;}
+  .choice-btn .c-note{font-family:var(--mono); font-size:11.5px; color:var(--ink-faint);}
+  #deskAck{align-self:flex-start;}
+
+  .action-bar{display:flex; flex-wrap:wrap; gap:8px; padding:14px 18px; border-top:1px solid var(--line); background:var(--bg-sunken); border-radius:0 0 var(--radius-m) var(--radius-m);}
+  .action-bar .spacer{flex:1;}
+  #bandwidth{font-size:11.5px; color:var(--ink-faint); font-family:var(--mono); align-self:center; margin-right:auto;}
+
+  /* Sidebar tabs */
+  .tabbar{display:flex; border-bottom:1px solid var(--line);}
+  .tabbar button{
+    flex:1; background:transparent; border:none; padding:12px 8px; font-size:12.5px; font-weight:600;
+    color:var(--ink-faint); border-bottom:2px solid transparent;
+  }
+  .tabbar button.active{color:var(--clay); border-bottom-color:var(--clay);}
+  .tabpane{display:none;}
+  .tabpane.active{display:block;}
+
+  .policy-item{padding:13px 0; border-bottom:1px solid var(--line);}
+  .policy-item:last-child{border-bottom:none;}
+  .policy-item .p-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .policy-item .p-name{font-weight:600; font-size:13.5px;}
+  .policy-item .p-cost{font-family:var(--mono); font-size:12px; color:var(--ink-faint); white-space:nowrap;}
+  .policy-item .p-desc{font-size:12.5px; color:var(--ink-muted); margin:5px 0 9px; line-height:1.5;}
+  .policy-item .p-foot{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .pill{font-size:10.5px; padding:2px 8px; border-radius:100px; font-weight:700; letter-spacing:.03em;}
+  .pill-active{background:var(--benue-tint); color:var(--benue);}
+  .pill-locked{background:var(--bg-sunken); color:var(--ink-faint);}
+
+  #cashChart{width:100%; height:110px; display:block;}
+  .ledger-row{display:flex; justify-content:space-between; font-size:12.5px; padding:6px 0; border-bottom:1px dashed var(--line); font-family:var(--mono);}
+  .ledger-row span:first-child{font-family:var(--sans); color:var(--ink-muted);}
+
+  #logList{display:flex; flex-direction:column-reverse; gap:0; max-height:340px; overflow-y:auto;}
+  .log-entry{padding:9px 0; border-bottom:1px solid var(--line); font-size:12.5px; display:flex; gap:8px;}
+  .log-entry .l-month{font-family:var(--mono); color:var(--ink-faint); white-space:nowrap; font-size:11px; padding-top:1px;}
+  .log-entry .l-dot{width:6px; height:6px; border-radius:50%; margin-top:5px; flex:none;}
+  .log-entry .l-text{color:var(--ink-muted);}
+  .dot-revenue{background:var(--benue);} .dot-expense{background:var(--ink-faint);} .dot-crisis{background:var(--alarm);}
+  .dot-good{background:var(--benue);} .dot-policy{background:var(--clay);} .dot-info{background:var(--millet);}
+
+  footer.credits{margin-top:28px; padding-top:16px; border-top:1px solid var(--line); font-size:11.5px; color:var(--ink-faint);}
+  .credits summary{cursor:pointer; font-weight:600; color:var(--ink-muted);}
+  .credits ul{margin:10px 0 0; padding-left:18px; line-height:1.8;}
+
+  /* Modal */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(20,15,8,0.55); backdrop-filter:blur(2px);
+    display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{
+    background:var(--bg-elevated); border:1px solid var(--line); border-radius:var(--radius-m);
+    max-width:560px; width:100%; max-height:85vh; overflow-y:auto; box-shadow:var(--shadow);
+  }
+  .modal-head{padding:20px 22px 14px; border-bottom:1px solid var(--line);}
+  .modal-head h2{font-size:1.2rem;}
+  .modal-body{padding:18px 22px;}
+  .modal-foot{padding:14px 22px 20px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;}
+
+  .loan-opts{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+  .loan-opts button{flex:1; min-width:110px;}
+
+  .grade-badge{
+    display:inline-block; font-family:var(--serif); font-size:2.4rem; font-weight:700; color:var(--clay);
+    border:2px solid var(--clay); border-radius:var(--radius-m); padding:6px 22px; margin-bottom:14px;
+  }
+  .final-stats{display:grid; grid-template-columns:1fr 1fr; gap:8px 18px; margin:16px 0; font-size:13px;}
+  .final-stats .fs-row{display:flex; justify-content:space-between; border-bottom:1px dashed var(--line); padding:5px 0; font-family:var(--mono);}
+  .final-stats .fs-row span:first-child{font-family:var(--sans); color:var(--ink-muted);}
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(0);
+    background:var(--ink); color:var(--bg); padding:10px 18px; border-radius:100px; font-size:13px;
+    box-shadow:var(--shadow); z-index:200; opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(-6px);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== INTRO ===================== -->
+<div id="intro">
+  <div class="intro-card">
+    <div class="seal-row">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <circle cx="17" cy="17" r="16" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.35"/>
+        <path d="M6 22 Q 12 14, 17 22 T 28 22" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.6"/>
+        <path d="M9 12 L 17 6 L 25 12" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.6"/>
+        <circle cx="17" cy="17" r="2" fill="currentColor" opacity="0.7"/>
+      </svg>
+      <div class="eyebrow">Executive Fiscal Simulation</div>
+    </div>
+    <h1>Office of the Governor<br>Adamawa State</h1>
+    <div class="sub">Inauguration briefing — August 2026 · Four-year term (48 months)</div>
+
+    <div class="brief">
+      You are assuming office with an opening treasury balance of <strong>₦2.30 billion</strong>. Adamawa depends on
+      federal allocation for roughly <strong>92%</strong> of its revenue: FAAC disbursements have averaged near
+      <strong>₦16bn a month</strong> in early 2026, while Internally Generated Revenue — after growing 161% since 2019 —
+      contributes only <strong>~₦1.4bn a month</strong>. Your predecessor just implemented the new <strong>₦70,000</strong>
+      minimum wage and raised the minimum pension from as little as ₦4,000 to <strong>₦50,000</strong>, both effective this
+      month. Twenty years of unpaid gratuities (1999–2019), seasonal River Benue flooding around Numan and Fufore, and the
+      security situation on the Madagali–Michika axis are all sitting on your desk. Every month you'll review revenue,
+      settle salaries, pensions and overheads, then decide what Adamawa can afford.
+    </div>
+
+    <div class="data-chip-row">
+      <span class="data-chip">2025 State Budget ₦486.2bn → ₦621.2bn revised</span>
+      <span class="data-chip">IGR ₦6.2bn (2019) → ₦16–17bn (2025)</span>
+      <span class="data-chip">FAAC Q1 2026 ₦47.92bn (3 mo.)</span>
+      <span class="data-chip">Min. wage ₦70,000</span>
+      <span class="data-chip">Min. pension ₦50,000</span>
+    </div>
+
+    <label class="field-label" for="govName" style="margin-top:22px;">Your Excellency, Governor —</label>
+    <input id="govName" type="text" maxlength="40" placeholder="Enter your name" autocomplete="off">
+    <button class="btn btn-primary btn-block" onclick="startGame()">Assume Office →</button>
+  </div>
+</div>
+
+<!-- ===================== GAME ===================== -->
+<div id="game">
+  <div class="app-shell">
+    <header class="masthead">
+      <div class="masthead-top">
+        <div class="masthead-title">
+          <svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true" style="color:var(--clay); flex:none;">
+            <circle cx="17" cy="17" r="16" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.4"/>
+            <path d="M6 22 Q 12 14, 17 22 T 28 22" fill="none" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M9 12 L 17 6 L 25 12" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          </svg>
+          <div>
+            <h1 id="govTitle">Governor</h1>
+            <div class="place">Government House, Yola · Adamawa State</div>
+          </div>
+        </div>
+        <div class="masthead-right">
+          <span id="monthLabel" class="mono">August 2026</span>
+          <div class="term-track"><i id="termProgress"></i></div>
+          <button class="btn btn-sm btn-ghost" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle color theme">◐</button>
+        </div>
+      </div>
+      <div class="stat-strip">
+        <div class="stat"><div class="k">Treasury</div><div class="v num" id="statCash">₦0</div></div>
+        <div class="stat"><div class="k">Debt</div><div class="v num" id="statDebt">₦0</div></div>
+        <div class="stat"><div class="k">Approval</div><div class="v num" id="statApproval">0%</div><div class="stat-bar"><i class="b-clay" id="barApproval"></i></div></div>
+        <div class="stat"><div class="k">Security</div><div class="v num" id="statSecurity">0</div><div class="stat-bar"><i class="b-alarm" id="barSecurity"></i></div></div>
+        <div class="stat"><div class="k">Infrastructure</div><div class="v num" id="statInfra">0</div><div class="stat-bar"><i class="b-millet" id="barInfra"></i></div></div>
+        <div class="stat"><div class="k">Health</div><div class="v num" id="statHealth">0</div><div class="stat-bar"><i class="b-benue" id="barHealth"></i></div></div>
+        <div class="stat"><div class="k">Education</div><div class="v num" id="statEducation">0</div><div class="stat-bar"><i class="b-benue" id="barEducation"></i></div></div>
+        <div class="stat"><div class="k">IGR run-rate</div><div class="v num" id="statIgr">₦0/mo</div></div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- DESK -->
+      <section class="panel" id="desk">
+        <div class="panel-head"><h2>The Governor's Desk</h2><span class="tag" id="deskTag">MEMO</span></div>
+        <div class="panel-body">
+          <div class="memo-kicker" id="memoKicker">BRIEFING</div>
+          <h3 id="deskTitle">Inauguration</h3>
+          <div id="deskBody">Awaiting your first executive council meeting.</div>
+          <div id="deskChoices"></div>
+        </div>
+        <div class="action-bar">
+          <span id="bandwidth">Executive bandwidth: 2/2</span>
+          <button class="btn btn-sm" onclick="openPolicyModal()">📋 Policy Dossier</button>
+          <button class="btn btn-sm" onclick="holdCabinetMeeting()">Cabinet Meeting</button>
+          <button class="btn btn-sm" onclick="publicAddress()">Public Address</button>
+          <button class="btn btn-sm" onclick="openLoanModal()">Emergency Loan</button>
+          <div class="spacer"></div>
+          <button class="btn btn-primary" id="advanceBtn" onclick="advanceMonth()">Begin First Month →</button>
+        </div>
+      </section>
+
+      <!-- SIDEBAR -->
+      <section class="panel">
+        <div class="tabbar">
+          <button class="active" data-tab="ledger" onclick="switchTab('ledger')">Ledger</button>
+          <button data-tab="policies" onclick="switchTab('policies')">Policies</button>
+          <button data-tab="bulletin" onclick="switchTab('bulletin')">Bulletin</button>
+        </div>
+        <div class="panel-body">
+          <div class="tabpane active" id="tab-ledger">
+            <canvas id="cashChart" width="380" height="110"></canvas>
+            <div id="ledgerBreakdown"></div>
+          </div>
+          <div class="tabpane" id="tab-policies">
+            <div id="policyList"></div>
+          </div>
+          <div class="tabpane" id="tab-bulletin">
+            <div id="logList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="credits">
+      <details>
+        <summary>Data grounding this simulation (as of August 2026)</summary>
+        <ul>
+          <li>Adamawa's 2025 appropriation was signed at ₦486.2bn, later revised to ₦621.2bn via a ₦135bn supplementary budget (recurrent ₦137.2bn / capital ₦348.9bn originally).</li>
+          <li>IGR grew 161% from ₦6.2bn (2019) to roughly ₦16–17bn annually by 2024/2025, though Adamawa still ranks among the lowest IGR-per-capita states.</li>
+          <li>FAAC disbursements to Adamawa totalled ≈₦47.92bn over Jan–Mar 2026 (~₦16bn/month), ranking 15th of 36 states, reflecting post-subsidy-removal naira-denominated growth in federation revenue.</li>
+          <li>Governor Fintiri's administration approved a ₦70,000 state minimum wage and raised the minimum pension from as low as ₦4,000 to ₦50,000, both effective August 2026, alongside a 13th-month salary policy and clearance of two decades of gratuity arrears (1999–2019).</li>
+          <li>World Bank-assisted programmes referenced (AGILE girls' education ≈₦97bn, RAAMP rural roads, ACReSAL climate resilience, BHCPF primary healthcare) reflect real, ongoing donor-funded interventions in the state.</li>
+        </ul>
+        <p style="margin-top:10px;">Figures are simplified and randomised month-to-month for gameplay; this is an educational simulation, not official fiscal data.</p>
+      </details>
+    </footer>
+  </div>
+</div>
+
+<!-- Policy Modal -->
+<div class="modal-overlay" id="policyModalOverlay">
+  <div class="modal">
+    <div class="modal-head"><h2>Policy Dossier</h2></div>
+    <div class="modal-body" id="policyModalBody"></div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('policyModalOverlay')">Close</button></div>
+  </div>
+</div>
+
+<!-- Loan Modal -->
+<div class="modal-overlay" id="loanModalOverlay">
+  <div class="modal">
+    <div class="modal-head"><h2>Domestic Bond / Budget Support Facility</h2></div>
+    <div class="modal-body">
+      <p style="color:var(--ink-muted); font-size:13.5px; line-height:1.6;">Borrowing raises immediate cash but adds
+      monthly debt service (~1.6% of outstanding balance) and weighs on public approval if debt grows too large relative
+      to revenue. Uses one executive action.</p>
+      <div class="loan-opts">
+        <button class="btn" onclick="takeLoan(500e6)">₦500M</button>
+        <button class="btn" onclick="takeLoan(1e9)">₦1.0B</button>
+        <button class="btn" onclick="takeLoan(2e9)">₦2.0B</button>
+        <button class="btn" onclick="takeLoan(3.5e9)">₦3.5B</button>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('loanModalOverlay')">Cancel</button></div>
+  </div>
+</div>
+
+<!-- End of Term Modal -->
+<div class="modal-overlay" id="endModalOverlay">
+  <div class="modal">
+    <div class="modal-head"><h2 id="endHeadline">End of Term</h2></div>
+    <div class="modal-body" id="endBody"></div>
+    <div class="modal-foot"><button class="btn btn-primary" onclick="location.reload()">Play Again</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================================================================
+   GOVERNOR OF ADAMAWA STATE — EXECUTIVE FISCAL SIMULATION
+   =================================================================== */
+
+const TERM_MONTHS = 48;
+const START_MONTH = 7;   // August (0 = January)
+const START_YEAR  = 2026;
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function fmt(n){
+  const sign = n < 0 ? '-' : '';
+  n = Math.abs(n);
+  if(n >= 1e9) return sign + '₦' + (n/1e9).toFixed(2) + 'B';
+  if(n >= 1e6) return sign + '₦' + (n/1e6).toFixed(1) + 'M';
+  if(n >= 1e3) return sign + '₦' + (n/1e3).toFixed(0) + 'K';
+  return sign + '₦' + n.toFixed(0);
+}
+function clamp(v){ return Math.max(0, Math.min(100, v)); }
+function monthLabel(idx){
+  const m = (START_MONTH + idx) % 12;
+  const y = START_YEAR + Math.floor((START_MONTH + idx) / 12);
+  return MONTH_NAMES[m] + " " + y;
+}
+
+/* ===================== STATE ===================== */
+let G = null;
+
+function newState(){
+  return {
+    govName: "",
+    monthIndex: -1,
+    cash: 2.3e9,
+    debt: 0,
+    approval: 58,
+    security: 55,
+    infra: 42,
+    health: 47,
+    education: 45,
+    igrBase: 1.4e9,
+    igrMult: 1.0,
+    faacBase: 16e9,
+    wageBill: 4.3e9,
+    pensionBill: 1.2e9,
+    overhead: 1.9e9,
+    recurringCosts: 0,
+    actionsLeft: 2,
+    meetingsHeld: 0,
+    missedSalaryStreak: 0,
+    pendingEvent: null,
+    lastFaac: 0,
+    lastIgr: 0,
+    lastGrant: 0,
+    history: [2.3e9],
+    log: [],
+    gameOver: false,
+    recentEventIds: [],
+  };
+}
+
+/* ===================== POLICIES ===================== */
+const POLICIES = [
+  { id:'taxAuto', name:'Tax Automation & IGR Digitization', kind:'once', cost:350e6,
+    desc:'Deploy e-tax platforms and biometric market-levy collection across Yola, Mubi, Numan and Ganye, following the reforms behind Adamawa’s 161% IGR growth since 2019.',
+    effects:(g)=>{ g.igrMult += 0.15; g.approval = clamp(g.approval - 2); } },
+  { id:'payrollAudit', name:'Payroll & Ghost-Worker Audit', kind:'once', cost:80e6,
+    desc:'An independent audit of the state payroll to strike off non-existent staff and biometric-verify civil servants.',
+    effects:(g)=>{ g.wageBill *= 0.94; g.approval = clamp(g.approval + 4); } },
+  { id:'gratuityClearance', name:'20-Year Gratuity Arrears Clearance', kind:'once', cost:1.1e9,
+    desc:'Settle two decades (1999–2019) of unpaid pensioner gratuities in one historic tranche.',
+    effects:(g)=>{ g.approval = clamp(g.approval + 12); g.health = clamp(g.health + 2); } },
+  { id:'securityVote', name:'Security Trust Fund Expansion', kind:'toggle', cost:200e6, monthly:180e6,
+    desc:'Recurring funding for joint military-vigilante patrols on the Madagali–Michika axis and rapid-response units statewide.',
+    effects:(g)=>{ g.security = clamp(g.security + 5); } },
+  { id:'floodDefense', name:'River Benue Flood Defenses', kind:'once', cost:600e6,
+    desc:'Embankments and drainage works around Numan, Fufore, Demsa and Yola South ahead of the rainy season.',
+    effects:(g)=>{ g.infra = clamp(g.infra + 5); } },
+  { id:'roadConstruction', name:'Mubi–Maiha & Rural Roads Programme', kind:'once', cost:1.5e9,
+    desc:'Capital works unlocking World Bank RAAMP counterpart funding for rural access and agricultural marketing roads.',
+    effects:(g)=>{ g.infra = clamp(g.infra + 10); g.approval = clamp(g.approval + 6); } },
+  { id:'agileEducation', name:'AGILE Girls’ Education Co-Funding', kind:'once', cost:300e6,
+    desc:'State counterpart share of the ~₦97bn World Bank AGILE project educating adolescent girls across 100 schools.',
+    effects:(g)=>{ g.education = clamp(g.education + 8); g.approval = clamp(g.approval + 5); } },
+  { id:'healthExpansion', name:'BHCPF Primary Healthcare Expansion', kind:'once', cost:400e6,
+    desc:'Upgrade primary healthcare centres statewide under the Basic Healthcare Provision Fund; strengthens outbreak response.',
+    effects:(g)=>{ g.health = clamp(g.health + 8); } },
+  { id:'schoolFeeding', name:'Home-Grown School Feeding Programme', kind:'toggle', cost:60e6, monthly:110e6,
+    desc:'Daily meals for public primary pupils, sourced from local farmers — boosts enrolment and rural incomes.',
+    effects:(g)=>{ g.education = clamp(g.education + 3); g.approval = clamp(g.approval + 2); } },
+  { id:'investmentSummit', name:'Adamawa Investment & Trade Summit', kind:'once', cost:200e6,
+    desc:'Host investors around agro-processing (maize, cotton, groundnut, gum arabic) and Sukur Kingdom heritage tourism.',
+    effects:(g)=>{
+      if(Math.random() < 0.6){ g.igrMult += 0.10; g.infra = clamp(g.infra + 3); }
+      else { g.approval = clamp(g.approval - 1); }
+    } },
+  { id:'agricSupport', name:'Fertiliser Subsidy & Grain Reserve', kind:'once', cost:250e6,
+    desc:'Support smallholder maize, guinea corn and groundnut farmers; eases herder–farmer tension over scarce land.',
+    effects:(g)=>{ g.igrMult += 0.06; g.approval = clamp(g.approval + 4); g.security = clamp(g.security + 2); } },
+];
+
+function policyById(id){ return POLICIES.find(p => p.id === id); }
+function recomputeRecurring(){
+  G.recurringCosts = POLICIES.filter(p => p.kind === 'toggle' && p.active).reduce((s,p) => s + p.monthly, 0);
+}
+
+/* ===================== RANDOM EVENTS ===================== */
+const EVENTS = [
+  { id:'insurgency', weight:3,
+    title:'Security Alert: Madagali–Michika Axis',
+    kicker:'CRISIS', tone:'crisis',
+    body:'Intelligence from the State Security Council reports suspected ISWAP remnants raiding grazing settlements near Madagali and Michika, close to the Borno border. Villagers are appealing for reinforcement.',
+    choices:[
+      { label:'Deploy the Security Trust Fund and reinforce joint patrols', note:'−₦300M · Security +5 · Approval +4',
+        apply:(g)=>{ g.cash -= 300e6; g.security = clamp(g.security+5); g.approval = clamp(g.approval+4); } },
+      { label:'Request Federal Army backup, preserve state funds', note:'Security +1 · Approval −2',
+        apply:(g)=>{ g.security = clamp(g.security+1); g.approval = clamp(g.approval-2); } },
+      { label:'Monitor the situation only', note:'Security −6 · Approval −5',
+        apply:(g)=>{ g.security = clamp(g.security-6); g.approval = clamp(g.approval-5); } },
+    ] },
+  { id:'flood', weight:4, season:[4,5,6,7,8],
+    title:'River Benue Overflows Near Numan and Fufore',
+    kicker:'CRISIS', tone:'crisis',
+    body:'Seasonal rains have swollen the River Benue, threatening farmland and homes across Numan, Fufore, Demsa and Yola South.',
+    choices:[
+      { label:'Declare a state of emergency, dispatch SEMA relief', note:'−₦280M · Approval +5 · Health +2',
+        apply:(g)=>{ const mit = policyById('floodDefense').active ? 0.5 : 1; g.cash -= 280e6*mit; g.approval = clamp(g.approval+5); g.health = clamp(g.health+2); } },
+      { label:'Provide token relief only', note:'−₦60M · Approval −2',
+        apply:(g)=>{ g.cash -= 60e6; g.approval = clamp(g.approval-2); } },
+      { label:'Defer response, prioritise the treasury', note:'Approval −8 · Health −4',
+        apply:(g)=>{ const mit = policyById('floodDefense').active ? 0.5 : 1; g.approval = clamp(g.approval-8*mit); g.health = clamp(g.health-4*mit); } },
+    ] },
+  { id:'herderFarmer', weight:2,
+    title:'Herder–Farmer Clash in Numan / Girei',
+    kicker:'CRISIS', tone:'crisis',
+    body:'Competition over shrinking grazing routes has triggered violent clashes between herders and farming communities.',
+    choices:[
+      { label:'Convene a grazing-reserve dialogue and compensate victims', note:'−₦150M · Security +3 · Approval +3',
+        apply:(g)=>{ g.cash -= 150e6; g.security = clamp(g.security+3); g.approval = clamp(g.approval+3); } },
+      { label:'Deploy police to separate the parties only', note:'−₦60M · Security +1',
+        apply:(g)=>{ g.cash -= 60e6; g.security = clamp(g.security+1); } },
+      { label:'Leave it to local authorities', note:'Security −5 · Approval −4',
+        apply:(g)=>{ g.security = clamp(g.security-5); g.approval = clamp(g.approval-4); } },
+    ] },
+  { id:'ghostWorkers', weight:2, condition:(g)=> !policyById('payrollAudit').active,
+    title:'Auditor-General Flags Ghost Workers',
+    kicker:'MEMO', tone:'routine',
+    body:'A leaked audit memo suggests hundreds of non-existent staff remain on Adamawa’s payroll, quietly draining scarce wage resources.',
+    choices:[
+      { label:'Order an immediate independent audit', note:'−₦80M · Wage bill −6% · Approval +5',
+        apply:(g)=>{ g.cash -= 80e6; g.wageBill *= 0.94; policyById('payrollAudit').active = true; g.approval = clamp(g.approval+5); } },
+      { label:'Dismiss the claims publicly', note:'Approval −6',
+        apply:(g)=>{ g.approval = clamp(g.approval-6); } },
+    ] },
+  { id:'wageAward', weight:2,
+    title:'Organised Labour Demands Wage-Award Arrears',
+    kicker:'CRISIS', tone:'crisis',
+    body:'State chapters of the NLC and TUC threaten an indefinite strike over unpaid portions of the Federal Wage Award.',
+    choices:[
+      { label:'Pay arrears in full', note:'−₦400M · Approval +7',
+        apply:(g)=>{ g.cash -= 400e6; g.approval = clamp(g.approval+7); } },
+      { label:'Negotiate a partial payment', note:'−₦200M · Approval +2',
+        apply:(g)=>{ g.cash -= 200e6; g.approval = clamp(g.approval+2); } },
+      { label:'Reject the demand', note:'Security −2 · Approval −9 · Education −3',
+        apply:(g)=>{ g.security = clamp(g.security-2); g.approval = clamp(g.approval-9); g.education = clamp(g.education-3); } },
+    ] },
+  { id:'grant', weight:3,
+    title:'Donor Disbursement Received',
+    kicker:'GOOD NEWS', tone:'good',
+    body:'', // filled dynamically
+    choices:[ { label:'Acknowledge and channel to Planning Commission', note:'', apply:(g)=>{} } ] },
+  { id:'aun', weight:1,
+    title:'American University of Nigeria Proposes Partnership',
+    kicker:'MEMO', tone:'info',
+    body:'AUN Yola proposes a joint scholarship and ICT-training scheme for indigenous students from across the state.',
+    choices:[
+      { label:'Co-fund the scholarship scheme', note:'−₦150M · Education +6 · Approval +3',
+        apply:(g)=>{ g.cash -= 150e6; g.education = clamp(g.education+6); g.approval = clamp(g.approval+3); } },
+      { label:'Decline for now', note:'No effect', apply:(g)=>{} },
+    ] },
+  { id:'sukur', weight:1,
+    title:'UNESCO Renews Interest in the Sukur Cultural Landscape',
+    kicker:'MEMO', tone:'info',
+    body:'Sukur Kingdom, Adamawa’s UNESCO World Heritage Site in the Mandara Mountains, is proposed for a heritage-tourism revival to diversify the economy beyond agriculture.',
+    choices:[
+      { label:'Invest in access roads and a visitor centre', note:'−₦300M · Infra +4 · IGR +5%',
+        apply:(g)=>{ g.cash -= 300e6; g.infra = clamp(g.infra+4); g.igrMult += 0.05; } },
+      { label:'Shelve the proposal', note:'No effect', apply:(g)=>{} },
+    ] },
+  { id:'meningitis', weight:2, season:[11,0,1,2],
+    title:'Meningitis Cluster Reported This Harmattan',
+    kicker:'CRISIS', tone:'crisis',
+    body:'Adamawa sits within Nigeria’s meningitis belt; the Ministry of Health reports a cluster of cases in Mubi and Hong LGAs as dry, dusty harmattan winds set in.',
+    choices:[
+      { label:'Launch an emergency vaccination and PHC response', note:'−₦220M · Health +6 · Approval +3',
+        apply:(g)=>{ const mit = policyById('healthExpansion').active ? 0.5 : 1; g.cash -= 220e6*mit; g.health = clamp(g.health+6); g.approval = clamp(g.approval+3); } },
+      { label:'Monitor only', note:'Health −5 · Approval −3',
+        apply:(g)=>{ g.health = clamp(g.health-5); g.approval = clamp(g.approval-3); } },
+    ] },
+  { id:'contractor', weight:2,
+    title:'Stalled Road Project Sparks Public Anger',
+    kicker:'MEMO', tone:'routine',
+    body:'A contractor handling a rural road link has abandoned the site for six months, citing unpaid certificates.',
+    choices:[
+      { label:'Clear certificates and order resumption', note:'−₦350M · Infra +5 · Approval +4',
+        apply:(g)=>{ g.cash -= 350e6; g.infra = clamp(g.infra+5); g.approval = clamp(g.approval+4); } },
+      { label:'Blacklist the contractor and re-tender', note:'−₦120M · Infra +1',
+        apply:(g)=>{ g.cash -= 120e6; g.infra = clamp(g.infra+1); } },
+      { label:'Ignore the matter', note:'Infra −3 · Approval −4',
+        apply:(g)=>{ g.infra = clamp(g.infra-3); g.approval = clamp(g.approval-4); } },
+    ] },
+  { id:'faacShort', weight:2,
+    title:'Federation Account Shortfall',
+    kicker:'NOTICE', tone:'crisis',
+    body:'Volatile crude prices and exchange-rate swings at this month’s FAAC meeting in Abuja cut disbursements to all states.',
+    choices:[ { label:'Note the shortfall', note:'This month’s FAAC reduced by ~45%', apply:(g)=>{ g.faacShortThisMonth = true; } } ] },
+  { id:'boirWin', weight:2,
+    title:'Board of Internal Revenue Reports Overperformance',
+    kicker:'GOOD NEWS', tone:'good',
+    body:'A market-levy enforcement drive and expanded tax-net capture the informal sector better than projected this month.',
+    choices:[ { label:'Commend the Board', note:'This month’s IGR up ~25%', apply:(g)=>{ g.igrBoostThisMonth = true; } } ] },
+  { id:'pensionerProtest', weight:1, condition:(g)=> !policyById('gratuityClearance').active,
+    title:'Pensioners Protest Outside Government House',
+    kicker:'CRISIS', tone:'crisis',
+    body:'Retirees owed gratuities stretching back to 1999 march on Government House, Yola, demanding a clearance timetable.',
+    choices:[
+      { label:'Launch the gratuity clearance programme now', note:'−₦1.1B · Approval +12',
+        apply:(g)=>{ if(g.cash >= 1.1e9){ g.cash -= 1.1e9; policyById('gratuityClearance').active = true; g.approval = clamp(g.approval+12); g.health = clamp(g.health+2);} else { g.approval = clamp(g.approval-3); } } },
+      { label:'Promise future action', note:'Approval −3',
+        apply:(g)=>{ g.approval = clamp(g.approval-3); } },
+    ] },
+];
+
+const ROUTINE_MEMOS = [
+  "The Commissioner for Works submits a routine monthly project-status report. No action required.",
+  "The State House of Assembly resumes plenary after recess; committee reports are noted.",
+  "The Independence Day planning committee is inaugurated for this year’s state celebrations.",
+  "Local Government chairmen submit their monthly joint-account reconciliation. All figures check out.",
+  "A delegation from a neighbouring state visits Government House to study Adamawa’s IGR reforms.",
+  "The Head of Service circulates the quarterly promotion list for the civil service.",
+];
+
+/* ===================== GRANT FLAVOUR ===================== */
+function grantFlavor(){
+  const opts = [];
+  if(policyById('roadConstruction').active) opts.push({amt:0.5e9, text:'The World Bank RAAMP programme releases counterpart-matched funding for rural road works.'});
+  if(policyById('agileEducation').active) opts.push({amt:0.45e9, text:'A World Bank AGILE tranche arrives for the adolescent girls’ education programme.'});
+  opts.push({amt:0.3e9 + Math.random()*0.4e9, text:'The Federal Ministry of Finance releases an ACReSAL climate-resilience disbursement for community revolving funds.'});
+  opts.push({amt:0.25e9 + Math.random()*0.3e9, text:'The Basic Healthcare Provision Fund (BHCPF) releases its scheduled quarterly tranche.'});
+  return opts[Math.floor(Math.random()*opts.length)];
+}
+
+/* ===================== CORE TURN LOGIC ===================== */
+function pushLog(text, tone){
+  G.log.push({ month: G.monthIndex, label: G.monthIndex < 0 ? 'PRE-TERM' : monthLabel(G.monthIndex), text, tone });
+}
+
+function runRevenue(){
+  G.faacShortThisMonth = false;
+  G.igrBoostThisMonth = false;
+  // events that set flags run after; but base revenue computed first, adjustment applied there instead.
+  let faac = G.faacBase * (0.90 + Math.random()*0.30);
+  let igr = G.igrBase * G.igrMult * (0.92 + Math.random()*0.16);
+  G.lastFaac = faac; G.lastIgr = igr;
+  G.cash += faac + igr;
+  pushLog(`FAAC allocation received: ${fmt(faac)}`, 'revenue');
+  pushLog(`IGR collected: ${fmt(igr)}`, 'revenue');
+}
+
+function runMandatoryExpenditure(){
+  const debtService = G.debt * 0.016;
+  const total = G.wageBill + G.pensionBill + G.overhead + G.recurringCosts + debtService;
+  G.cash -= total;
+  let line = `Salaries ${fmt(G.wageBill)}, pensions ${fmt(G.pensionBill)}, overheads ${fmt(G.overhead)}`;
+  if(G.recurringCosts > 0) line += `, programme upkeep ${fmt(G.recurringCosts)}`;
+  if(G.debt > 0) line += `, debt service ${fmt(debtService)}`;
+  line += ' settled this month.';
+  pushLog(line, 'expense');
+  if(G.cash < 0){
+    G.missedSalaryStreak++;
+    G.approval = clamp(G.approval - 6);
+    G.security = clamp(G.security - 3);
+    pushLog('Treasury shortfall — civil servants and pensioners go unpaid in full this month. Unions threaten strike action.', 'crisis');
+  } else {
+    if(G.missedSalaryStreak > 0) pushLog('Arrears cleared — full payment restored.', 'good');
+    G.missedSalaryStreak = 0;
+  }
+}
+
+function pickEvent(){
+  if(Math.random() < 0.12) return null; // quiet routine month
+  const moy = (START_MONTH + G.monthIndex) % 12;
+  let pool = EVENTS.filter(e => (!e.season || e.season.includes(moy)) && (!e.condition || e.condition(G)) && !(G.recentEventIds.slice(-2).includes(e.id)));
+  if(pool.length === 0) pool = EVENTS.filter(e => (!e.condition || e.condition(G)));
+  const totalWeight = pool.reduce((s,e)=> s + (e.weight||1), 0);
+  let r = Math.random() * totalWeight;
+  for(const e of pool){ r -= (e.weight||1); if(r <= 0) return e; }
+  return pool[pool.length-1];
+}
+
+function triggerEvent(){
+  const ev = pickEvent();
+  if(!ev){
+    const memo = ROUTINE_MEMOS[Math.floor(Math.random()*ROUTINE_MEMOS.length)];
+    renderRoutineDesk(memo);
+    return;
+  }
+  G.recentEventIds.push(ev.id);
+  let body = ev.body;
+  let choices = ev.choices;
+  if(ev.id === 'grant'){
+    const gr = grantFlavor();
+    body = gr.text;
+    choices = [ { label:'Acknowledge receipt', note:`+${fmt(gr.amt)}`, apply:(g)=>{ g.cash += gr.amt; } } ];
+  }
+  if(ev.id === 'faacShort'){
+    G.cash -= G.lastFaac * 0.45; // claw back a portion already credited, simulating shortfall
+  }
+  if(ev.id === 'boirWin'){
+    G.cash += G.lastIgr * 0.25;
+  }
+  G.pendingEvent = { ev, body, choices };
+  renderEventDesk(ev, body, choices);
+}
+
+function resolveEventChoice(i){
+  if(!G.pendingEvent) return;
+  const choice = G.pendingEvent.choices[i];
+  const evTitle = G.pendingEvent.ev.title;
+  choice.apply(G);
+  pushLog(`Decision — "${evTitle}": ${choice.label}`, 'policy');
+  G.pendingEvent = null;
+  renderDeskResolved(evTitle, choice.label);
+  renderAll();
+  maybeEndGame();
+}
+
+function renderDeskResolved(title, choiceLabel){
+  document.getElementById('deskTag').textContent = 'RESOLVED';
+  document.getElementById('memoKicker').textContent = 'RESOLVED';
+  document.getElementById('memoKicker').className = 'memo-kicker good';
+  document.getElementById('deskTitle').textContent = title;
+  document.getElementById('deskBody').textContent = `Decision recorded: ${choiceLabel}`;
+  document.getElementById('deskChoices').innerHTML = '';
+  document.getElementById('advanceBtn').disabled = false;
+  document.getElementById('advanceBtn').textContent = 'Advance to Next Month →';
+}
+
+function ackRoutine(){
+  pushLog('Routine memo acknowledged.', 'routine');
+  renderAll();
+}
+
+/* ===================== ACTIONS ===================== */
+function useAction(){
+  if(G.actionsLeft <= 0){ showToast('No executive bandwidth left this month.'); return false; }
+  G.actionsLeft--;
+  return true;
+}
+
+function holdCabinetMeeting(){
+  if(G.monthIndex < 0){ showToast('Assume office first.'); return; }
+  if(!useAction()) return;
+  const bump = 1 + Math.random()*2;
+  G.approval = clamp(G.approval + bump);
+  pushLog('Executive Council meeting held — commissioners align on priorities for the month.', 'info');
+  renderAll();
+}
+
+function publicAddress(){
+  if(G.monthIndex < 0){ showToast('Assume office first.'); return; }
+  if(!useAction()) return;
+  const healthy = G.cash > 0 && G.missedSalaryStreak === 0;
+  const delta = healthy ? (2 + Math.random()*2) : -(1 + Math.random()*2);
+  G.approval = clamp(G.approval + delta);
+  pushLog(healthy ? 'A televised address highlighting the month’s progress lifts public mood.' : 'A televised address does little to calm public frustration over unmet obligations.', healthy ? 'good' : 'crisis');
+  renderAll();
+}
+
+function openLoanModal(){
+  if(G.monthIndex < 0){ showToast('Assume office first.'); return; }
+  document.getElementById('loanModalOverlay').classList.add('show');
+}
+function takeLoan(amount){
+  closeModal('loanModalOverlay');
+  if(!useAction()) return;
+  G.cash += amount;
+  G.debt += amount;
+  G.approval = clamp(G.approval - (G.debt > 4e9 ? 3 : 1));
+  pushLog(`Secured a ₦${(amount/1e9).toFixed(2)}B domestic bond / budget-support facility.`, 'policy');
+  renderAll();
+}
+
+function openPolicyModal(){
+  if(G.monthIndex < 0){ showToast('Assume office first.'); return; }
+  renderPolicyModalList();
+  document.getElementById('policyModalOverlay').classList.add('show');
+}
+function enactPolicy(id){
+  const p = policyById(id);
+  if(p.active) return;
+  if(G.actionsLeft <= 0){ showToast('No executive bandwidth left this month.'); return; }
+  if(G.cash < p.cost){ showToast('Insufficient treasury funds for this policy.'); return; }
+  G.cash -= p.cost;
+  p.active = true;
+  G.actionsLeft--;
+  if(p.kind === 'toggle') recomputeRecurring();
+  p.effects(G);
+  pushLog(`Enacted policy: ${p.name}`, 'policy');
+  renderPolicyModalList();
+  renderAll();
+}
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+
+/* ===================== MONTH ADVANCE ===================== */
+function advanceMonth(){
+  if(G.pendingEvent){ showToast('Resolve the memo on your desk before proceeding.'); return; }
+  if(G.gameOver) return;
+  if(G.monthIndex >= TERM_MONTHS - 1){ endGame('termComplete'); return; }
+  G.monthIndex++;
+  G.actionsLeft = 2;
+  recomputeRecurring();
+  runRevenue();
+  runMandatoryExpenditure();
+  G.history.push(G.cash);
+  if(maybeEndGame()) return;
+  triggerEvent();
+  renderAll();
+}
+
+function maybeEndGame(){
+  if(G.approval <= 5){ endGame('impeached'); return true; }
+  if(G.missedSalaryStreak >= 3 || G.cash < -5e9){ endGame('collapse'); return true; }
+  return false;
+}
+
+/* ===================== RENDERING ===================== */
+function renderHeader(){
+  document.getElementById('govTitle').textContent = `Gov. ${G.govName || 'Governor'}`;
+  document.getElementById('monthLabel').textContent = G.monthIndex < 0 ? 'Inauguration — August 2026' : monthLabel(G.monthIndex);
+  const pct = G.monthIndex < 0 ? 0 : ((G.monthIndex+1) / TERM_MONTHS) * 100;
+  document.getElementById('termProgress').style.width = pct + '%';
+}
+
+function renderStats(){
+  const cashEl = document.getElementById('statCash');
+  cashEl.textContent = fmt(G.cash);
+  cashEl.classList.toggle('neg', G.cash < 0);
+  document.getElementById('statDebt').textContent = fmt(G.debt);
+  document.getElementById('statApproval').textContent = Math.round(G.approval) + '%';
+  document.getElementById('statSecurity').textContent = Math.round(G.security);
+  document.getElementById('statInfra').textContent = Math.round(G.infra);
+  document.getElementById('statHealth').textContent = Math.round(G.health);
+  document.getElementById('statEducation').textContent = Math.round(G.education);
+  document.getElementById('statIgr').textContent = fmt(G.igrBase * G.igrMult) + '/mo';
+
+  document.getElementById('barApproval').style.width = clamp(G.approval) + '%';
+  document.getElementById('barSecurity').style.width = clamp(G.security) + '%';
+  document.getElementById('barInfra').style.width = clamp(G.infra) + '%';
+  document.getElementById('barHealth').style.width = clamp(G.health) + '%';
+  document.getElementById('barEducation').style.width = clamp(G.education) + '%';
+
+  document.getElementById('bandwidth').textContent = `Executive bandwidth: ${G.actionsLeft}/2`;
+}
+
+function renderRoutineDesk(memo){
+  document.getElementById('deskTag').textContent = 'MEMO';
+  document.getElementById('memoKicker').textContent = 'ROUTINE';
+  document.getElementById('memoKicker').className = 'memo-kicker routine';
+  document.getElementById('deskTitle').textContent = 'Routine Business';
+  document.getElementById('deskBody').textContent = memo;
+  const cont = document.getElementById('deskChoices');
+  cont.innerHTML = '';
+  const btn = document.createElement('button');
+  btn.className = 'choice-btn'; btn.id = 'deskAck';
+  btn.innerHTML = '<span class="c-label">Acknowledge</span>';
+  btn.onclick = ackRoutine;
+  cont.appendChild(btn);
+  document.getElementById('advanceBtn').disabled = false;
+  document.getElementById('advanceBtn').textContent = 'Advance to Next Month →';
+}
+
+function renderEventDesk(ev, body, choices){
+  document.getElementById('deskTag').textContent = ev.kicker;
+  document.getElementById('memoKicker').textContent = ev.kicker;
+  document.getElementById('memoKicker').className = 'memo-kicker ' + ev.tone;
+  document.getElementById('deskTitle').textContent = ev.title;
+  document.getElementById('deskBody').textContent = body;
+  const cont = document.getElementById('deskChoices');
+  cont.innerHTML = '';
+  choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `<span class="c-label">${c.label}</span>` + (c.note ? `<span class="c-note">${c.note}</span>` : '');
+    btn.onclick = () => resolveEventChoice(i);
+    cont.appendChild(btn);
+  });
+  document.getElementById('advanceBtn').disabled = true;
+  document.getElementById('advanceBtn').textContent = 'Resolve the memo above first';
+}
+
+function renderIntroDesk(){
+  document.getElementById('deskTag').textContent = 'BRIEFING';
+  document.getElementById('memoKicker').textContent = 'BRIEFING';
+  document.getElementById('memoKicker').className = 'memo-kicker info';
+  document.getElementById('deskTitle').textContent = 'Inauguration — Government House, Yola';
+  document.getElementById('deskBody').textContent = `Your Excellency, the opening treasury balance stands at ${fmt(G.cash)}. Convene your first Executive Council meeting to begin governing.`;
+  document.getElementById('deskChoices').innerHTML = '';
+  document.getElementById('advanceBtn').disabled = false;
+  document.getElementById('advanceBtn').textContent = 'Begin First Month →';
+}
+
+function renderLedgerTab(){
+  drawSparkline(document.getElementById('cashChart'), G.history);
+  const el = document.getElementById('ledgerBreakdown');
+  el.innerHTML = `
+    <div class="ledger-row"><span>Last FAAC allocation</span><span>${fmt(G.lastFaac)}</span></div>
+    <div class="ledger-row"><span>Last IGR collected</span><span>${fmt(G.lastIgr)}</span></div>
+    <div class="ledger-row"><span>Monthly wage bill</span><span>${fmt(G.wageBill)}</span></div>
+    <div class="ledger-row"><span>Monthly pension bill</span><span>${fmt(G.pensionBill)}</span></div>
+    <div class="ledger-row"><span>Monthly overheads</span><span>${fmt(G.overhead)}</span></div>
+    <div class="ledger-row"><span>Programme upkeep</span><span>${fmt(G.recurringCosts)}</span></div>
+    <div class="ledger-row"><span>Outstanding debt</span><span>${fmt(G.debt)}</span></div>
+  `;
+}
+
+function policyRowHtml(p){
+  const locked = p.cost > G.cash && !p.active;
+  return `
+    <div class="policy-item">
+      <div class="p-top"><span class="p-name">${p.name}</span><span class="p-cost">${p.kind==='toggle' ? fmt(p.cost)+' + '+fmt(p.monthly)+'/mo' : fmt(p.cost)}</span></div>
+      <div class="p-desc">${p.desc}</div>
+      <div class="p-foot">
+        ${p.active ? '<span class="pill pill-active">ACTIVE</span>' : '<span></span>'}
+        ${p.active ? '' : `<button class="btn btn-sm" ${locked?'disabled':''} onclick="enactPolicy('${p.id}')">Enact</button>`}
+      </div>
+    </div>`;
+}
+function renderPolicyList(){
+  document.getElementById('policyList').innerHTML = POLICIES.map(policyRowHtml).join('');
+}
+function renderPolicyModalList(){
+  document.getElementById('policyModalBody').innerHTML = POLICIES.map(policyRowHtml).join('');
+}
+
+function renderLog(){
+  const el = document.getElementById('logList');
+  const recent = G.log.slice(-60);
+  el.innerHTML = recent.map(e => `
+    <div class="log-entry">
+      <span class="l-dot dot-${e.tone}"></span>
+      <span class="l-text"><span class="l-month">${e.label}</span> — ${e.text}</span>
+    </div>
+  `).join('');
+}
+
+function drawSparkline(canvas, data){
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  const styles = getComputedStyle(document.documentElement);
+  const lineCol = styles.getPropertyValue('--clay').trim() || '#A6522A';
+  const gridCol = styles.getPropertyValue('--line').trim() || '#ddd';
+  const inkFaint = styles.getPropertyValue('--ink-faint').trim() || '#999';
+  // grid
+  ctx.strokeStyle = gridCol; ctx.lineWidth = 1;
+  for(let i=1;i<4;i++){ const y = (h/4)*i; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+  if(data.length < 2){
+    ctx.fillStyle = inkFaint; ctx.font = '11px sans-serif'; ctx.fillText('Treasury history will appear here', 8, h/2);
+    return;
+  }
+  const min = Math.min(...data, 0), max = Math.max(...data, 1);
+  const range = (max - min) || 1;
+  const pad = 6;
+  const pts = data.map((v,i) => ({
+    x: pad + (i/(data.length-1)) * (w - pad*2),
+    y: h - pad - ((v - min)/range) * (h - pad*2)
+  }));
+  // area fill
+  const grad = ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0, lineCol + '55');
+  grad.addColorStop(1, lineCol + '05');
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, h-pad);
+  pts.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(pts[pts.length-1].x, h-pad);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+  // line
+  ctx.beginPath();
+  pts.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y));
+  ctx.strokeStyle = lineCol; ctx.lineWidth = 1.6; ctx.stroke();
+  // endpoint
+  const last = pts[pts.length-1];
+  ctx.beginPath(); ctx.arc(last.x, last.y, 3.2, 0, Math.PI*2); ctx.fillStyle = lineCol; ctx.fill();
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  if(name === 'ledger') renderLedgerTab();
+  if(name === 'policies') renderPolicyList();
+}
+
+function renderAll(){
+  renderHeader();
+  renderStats();
+  renderLedgerTab();
+  renderPolicyList();
+  renderLog();
+}
+
+let toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ===================== THEME ===================== */
+function toggleTheme(){
+  const root = document.documentElement;
+  const current = root.getAttribute('data-theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const effectiveCurrent = current || (prefersDark ? 'dark' : 'light');
+  root.setAttribute('data-theme', effectiveCurrent === 'dark' ? 'light' : 'dark');
+  if(G) drawSparkline(document.getElementById('cashChart'), G.history);
+}
+
+/* ===================== GAME START / END ===================== */
+function startGame(){
+  const nameInput = document.getElementById('govName');
+  G = newState();
+  G.govName = nameInput.value.trim() || 'Governor';
+  document.getElementById('intro').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  renderHeader();
+  renderStats();
+  renderIntroDesk();
+  renderLedgerTab();
+  renderPolicyList();
+  pushLog(`${G.govName} is sworn in as Executive Governor of Adamawa State with an opening treasury balance of ${fmt(G.cash)}.`, 'info');
+  renderLog();
+}
+
+function computeGrade(){
+  const composite = (G.approval + G.security + G.infra + G.health + G.education) / 5;
+  const debtPenalty = Math.min(15, (G.debt / 1e9) * 1.5);
+  const cashPenalty = G.cash < 0 ? 10 : 0;
+  const score = composite - debtPenalty - cashPenalty;
+  if(score >= 75) return { grade:'A', title:'Landslide Re-Election' };
+  if(score >= 60) return { grade:'B', title:'Comfortable Re-Election' };
+  if(score >= 45) return { grade:'C', title:'Narrow Re-Election' };
+  if(score >= 30) return { grade:'D', title:'Voted Out of Office' };
+  return { grade:'F', title:'Rejected at the Polls' };
+}
+
+function endGame(reason){
+  G.gameOver = true;
+  document.getElementById('advanceBtn').disabled = true;
+  renderAll();
+  const modal = document.getElementById('endModalOverlay');
+  const head = document.getElementById('endHeadline');
+  const body = document.getElementById('endBody');
+  let gradeInfo, narrative;
+
+  if(reason === 'impeached'){
+    gradeInfo = { grade:'F', title:'Impeached' };
+    narrative = `With public approval collapsing to ${Math.round(G.approval)}%, the State House of Assembly moves a successful impeachment motion against Gov. ${G.govName} in ${monthLabel(G.monthIndex)}. Your tenure ends in disgrace.`;
+    head.textContent = 'Removed from Office';
+  } else if(reason === 'collapse'){
+    gradeInfo = { grade:'F', title:'Fiscal Collapse' };
+    narrative = `Three consecutive months of unpaid salaries and a treasury deep in overdraft force the Federal Government to intervene in Adamawa’s finances in ${monthLabel(G.monthIndex)}. History will not be kind to this administration.`;
+    head.textContent = 'State of Fiscal Emergency';
+  } else {
+    gradeInfo = computeGrade();
+    narrative = `After ${TERM_MONTHS} months in Government House, Yola, Gov. ${G.govName}’s first term comes to a close. The people of Adamawa — and the history books — will render their verdict.`;
+    head.textContent = `Term Complete — ${monthLabel(G.monthIndex)}`;
+  }
+
+  body.innerHTML = `
+    <div class="grade-badge">${gradeInfo.grade}</div>
+    <h3 style="margin-bottom:8px;">${gradeInfo.title}</h3>
+    <p style="color:var(--ink-muted); font-size:13.5px; line-height:1.6;">${narrative}</p>
+    <div class="final-stats">
+      <div class="fs-row"><span>Months served</span><span>${G.monthIndex+1} / ${TERM_MONTHS}</span></div>
+      <div class="fs-row"><span>Final treasury</span><span>${fmt(G.cash)}</span></div>
+      <div class="fs-row"><span>Outstanding debt</span><span>${fmt(G.debt)}</span></div>
+      <div class="fs-row"><span>Public approval</span><span>${Math.round(G.approval)}%</span></div>
+      <div class="fs-row"><span>Security index</span><span>${Math.round(G.security)}</span></div>
+      <div class="fs-row"><span>Infrastructure index</span><span>${Math.round(G.infra)}</span></div>
+      <div class="fs-row"><span>Health index</span><span>${Math.round(G.health)}</span></div>
+      <div class="fs-row"><span>Education index</span><span>${Math.round(G.education)}</span></div>
+      <div class="fs-row"><span>IGR run-rate</span><span>${fmt(G.igrBase*G.igrMult)}/mo</span></div>
+    </div>
+  `;
+  modal.classList.add('show');
+}
+
+document.getElementById('govName').addEventListener('keydown', (e) => { if(e.key === 'Enter') startGame(); });
+</script>
+</body>
+</html>
