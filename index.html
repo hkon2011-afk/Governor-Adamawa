@@ -232,6 +232,14 @@
   .pill-active{background:var(--benue-tint); color:var(--benue);}
   .pill-locked{background:var(--bg-sunken); color:var(--ink-faint);}
 
+  .mda-intro{font-size:12px; color:var(--ink-faint); margin-bottom:12px; line-height:1.5;}
+  .mda-item{padding:11px 0; border-bottom:1px solid var(--line);}
+  .mda-item:last-child{border-bottom:none;}
+  .mda-item .m-top{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:5px;}
+  .mda-item .m-name{font-weight:600; font-size:12.5px;}
+  .mda-item .m-figures{font-family:var(--mono); font-size:11px; color:var(--ink-faint); white-space:nowrap;}
+  .mda-item .m-pct{font-family:var(--mono); font-size:11px; font-weight:700; white-space:nowrap; margin-left:8px;}
+
   #cashChart{width:100%; height:110px; display:block;}
   .ledger-row{display:flex; justify-content:space-between; font-size:12.5px; padding:6px 0; border-bottom:1px dashed var(--line); font-family:var(--mono);}
   .ledger-row span:first-child{font-family:var(--sans); color:var(--ink-muted);}
@@ -265,6 +273,20 @@
 
   .loan-opts{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
   .loan-opts button{flex:1; min-width:110px;}
+
+  .form-input{
+    width:100%; padding:9px 11px; font-size:13.5px; font-family:var(--sans);
+    background:var(--bg); border:1px solid var(--line-strong); border-radius:var(--radius-s);
+    color:var(--ink); margin-bottom:14px; resize:vertical;
+  }
+  .form-input:focus{border-color:var(--clay);}
+  select.form-input{appearance:auto;}
+  .form-row{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+
+  .week-dots{display:flex; gap:5px; align-items:center;}
+  .week-dots i{width:7px; height:7px; border-radius:50%; background:var(--line-strong); display:block;}
+  .week-dots i.done{background:var(--benue);}
+  .week-dots i.current{background:var(--clay);}
 
   .grade-badge{
     display:inline-block; font-family:var(--serif); font-size:2.4rem; font-weight:700; color:var(--clay);
@@ -310,8 +332,10 @@
       contributes only <strong>~₦1.4bn a month</strong>. Your predecessor just implemented the new <strong>₦70,000</strong>
       minimum wage and raised the minimum pension from as little as ₦4,000 to <strong>₦50,000</strong>, both effective this
       month. Twenty years of unpaid gratuities (1999–2019), seasonal River Benue flooding around Numan and Fufore, and the
-      security situation on the Madagali–Michika axis are all sitting on your desk. Every month you'll review revenue,
-      settle salaries, pensions and overheads, then decide what Adamawa can afford.
+      security situation on the Madagali–Michika axis are all sitting on your desk. Every week brings five memos —
+      infrastructure, day-to-day operations, security, social and finance — for your approval before the week concludes.
+      In the third week of each month, FAAC and IGR are remitted to the treasury and the Accountant-General immediately
+      presents that month's wages, pensions and running-cost bill for your sign-off.
     </div>
 
     <div class="data-chip-row">
@@ -320,6 +344,7 @@
       <span class="data-chip">FAAC Q1 2026 ₦47.92bn (3 mo.)</span>
       <span class="data-chip">Min. wage ₦70,000</span>
       <span class="data-chip">Min. pension ₦50,000</span>
+      <span class="data-chip">5 memos / week · payroll approved Week 3</span>
     </div>
 
     <label class="field-label" for="govName" style="margin-top:22px;">Your Excellency, Governor —</label>
@@ -365,7 +390,7 @@
     <main class="workspace">
       <!-- DESK -->
       <section class="panel" id="desk">
-        <div class="panel-head"><h2>The Governor's Desk</h2><span class="tag" id="deskTag">MEMO</span></div>
+        <div class="panel-head"><h2>The Governor's Desk</h2><span class="week-dots" id="weekDots"></span></div>
         <div class="panel-body">
           <div class="memo-kicker" id="memoKicker">BRIEFING</div>
           <h3 id="deskTitle">Inauguration</h3>
@@ -378,8 +403,9 @@
           <button class="btn btn-sm" onclick="holdCabinetMeeting()">Cabinet Meeting</button>
           <button class="btn btn-sm" onclick="publicAddress()">Public Address</button>
           <button class="btn btn-sm" onclick="openLoanModal()">Emergency Loan</button>
+          <button class="btn btn-sm" onclick="openCustomMemoModal()">+ Custom Memo</button>
           <div class="spacer"></div>
-          <button class="btn btn-primary" id="advanceBtn" onclick="advanceMonth()">Begin First Month →</button>
+          <button class="btn btn-primary" id="advanceBtn" onclick="advanceWeek()">Begin First Week →</button>
         </div>
       </section>
 
@@ -388,6 +414,7 @@
         <div class="tabbar">
           <button class="active" data-tab="ledger" onclick="switchTab('ledger')">Ledger</button>
           <button data-tab="policies" onclick="switchTab('policies')">Policies</button>
+          <button data-tab="mdas" onclick="switchTab('mdas')">MDAs</button>
           <button data-tab="bulletin" onclick="switchTab('bulletin')">Bulletin</button>
         </div>
         <div class="panel-body">
@@ -397,6 +424,10 @@
           </div>
           <div class="tabpane" id="tab-policies">
             <div id="policyList"></div>
+          </div>
+          <div class="tabpane" id="tab-mdas">
+            <div class="mda-intro">Cumulative capital &amp; programme releases against each MDA's term budget.</div>
+            <div id="mdaList"></div>
           </div>
           <div class="tabpane" id="tab-bulletin">
             <div id="logList"></div>
@@ -449,6 +480,74 @@
   </div>
 </div>
 
+<!-- Custom Memo Modal -->
+<div class="modal-overlay" id="customMemoModalOverlay">
+  <div class="modal">
+    <div class="modal-head"><h2>Draft a Custom Memo</h2></div>
+    <div class="modal-body">
+      <p style="color:var(--ink-muted); font-size:13px; line-height:1.6; margin-bottom:16px;">Bring your own executive
+      initiative to the desk. It joins the current week's approval queue like any other memo.</p>
+
+      <label class="field-label" for="cmTitle">Memo Title</label>
+      <input id="cmTitle" type="text" maxlength="70" placeholder="e.g. Yola Central Market Renovation" class="form-input">
+
+      <label class="field-label" for="cmBody">Description</label>
+      <textarea id="cmBody" rows="3" maxlength="280" placeholder="Brief rationale for the memo (optional)" class="form-input"></textarea>
+
+      <div class="form-row">
+        <div>
+          <label class="field-label" for="cmMda">Responsible MDA</label>
+          <select id="cmMda" class="form-input"></select>
+        </div>
+        <div>
+          <label class="field-label" for="cmCost">Cost (₦)</label>
+          <input id="cmCost" type="number" min="0" step="10000000" value="100000000" class="form-input">
+        </div>
+      </div>
+
+      <div class="field-label" style="margin-top:16px;">Expected Effects on Approval</div>
+      <div class="form-row">
+        <div>
+          <label class="field-label" for="cmStat1">Indicator</label>
+          <select id="cmStat1" class="form-input">
+            <option value="">— None —</option>
+            <option value="approval">Public Approval</option>
+            <option value="security">Security</option>
+            <option value="infra">Infrastructure</option>
+            <option value="health">Health</option>
+            <option value="education">Education</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="cmDelta1">Change</label>
+          <input id="cmDelta1" type="number" min="-15" max="15" value="3" class="form-input">
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="field-label" for="cmStat2">Second Indicator (optional)</label>
+          <select id="cmStat2" class="form-input">
+            <option value="">— None —</option>
+            <option value="approval">Public Approval</option>
+            <option value="security">Security</option>
+            <option value="infra">Infrastructure</option>
+            <option value="health">Health</option>
+            <option value="education">Education</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="cmDelta2">Change</label>
+          <input id="cmDelta2" type="number" min="-15" max="15" value="0" class="form-input">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('customMemoModalOverlay')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitCustomMemo()">Queue Memo →</button>
+    </div>
+  </div>
+</div>
+
 <!-- End of Term Modal -->
 <div class="modal-overlay" id="endModalOverlay">
   <div class="modal">
@@ -466,9 +565,29 @@
    =================================================================== */
 
 const TERM_MONTHS = 48;
+const WEEKS_PER_MONTH = 4;
+const TERM_WEEKS = TERM_MONTHS * WEEKS_PER_MONTH;
+const MEMOS_PER_WEEK = 5;
 const START_MONTH = 7;   // August (0 = January)
 const START_YEAR  = 2026;
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+/* ===================== MDAs (Ministries, Departments & Agencies) ===================== */
+const MDA_LIST = [
+  { id:'infrastructure', name:'Ministry of Works & Housing', budget:130e9 },
+  { id:'health',         name:'Ministry of Health', budget:55e9 },
+  { id:'education',      name:'Ministry of Education', budget:50e9 },
+  { id:'security',       name:'Security Trust Fund / Ministry of Justice', budget:60e9 },
+  { id:'agriEnv',        name:'Ministry of Agriculture, Environment & Tourism', budget:45e9 },
+  { id:'operations',     name:'Office of the Head of Service (General Administration)', budget:95e9 },
+  { id:'finance',        name:'Ministry of Finance & Establishment (Personnel Costs)', budget:270e9 },
+  { id:'executive',      name:'Office of the SSG (Executive Affairs)', budget:20e9 },
+];
+function mdaName(id){ const m = MDA_LIST.find(x => x.id === id); return m ? m.name : id; }
+function spend(mda, amount){
+  G.cash -= amount;
+  if(mda) G.mdaSpend[mda] = (G.mdaSpend[mda] || 0) + amount;
+}
 
 function fmt(n){
   const sign = n < 0 ? '-' : '';
@@ -492,6 +611,10 @@ function newState(){
   return {
     govName: "",
     monthIndex: -1,
+    weekInMonth: 0,          // 0..3 = week 1..4 of the current month
+    weekMemosResolved: 0,    // memos approved so far this week (0..5)
+    financeMemoPending: false,
+    customMemoQueue: [],
     cash: 2.3e9,
     debt: 0,
     approval: 58,
@@ -513,6 +636,7 @@ function newState(){
     lastFaac: 0,
     lastIgr: 0,
     lastGrant: 0,
+    mdaSpend: { infrastructure:0, health:0, education:0, security:0, agriEnv:0, operations:0, finance:0, executive:0 },
     history: [2.3e9],
     log: [],
     gameOver: false,
@@ -522,40 +646,40 @@ function newState(){
 
 /* ===================== POLICIES ===================== */
 const POLICIES = [
-  { id:'taxAuto', name:'Tax Automation & IGR Digitization', kind:'once', cost:350e6,
+  { id:'taxAuto', name:'Tax Automation & IGR Digitization', kind:'once', cost:350e6, mda:'finance',
     desc:'Deploy e-tax platforms and biometric market-levy collection across Yola, Mubi, Numan and Ganye, following the reforms behind Adamawa’s 161% IGR growth since 2019.',
     effects:(g)=>{ g.igrMult += 0.15; g.approval = clamp(g.approval - 2); } },
-  { id:'payrollAudit', name:'Payroll & Ghost-Worker Audit', kind:'once', cost:80e6,
+  { id:'payrollAudit', name:'Payroll & Ghost-Worker Audit', kind:'once', cost:80e6, mda:'finance',
     desc:'An independent audit of the state payroll to strike off non-existent staff and biometric-verify civil servants.',
     effects:(g)=>{ g.wageBill *= 0.94; g.approval = clamp(g.approval + 4); } },
-  { id:'gratuityClearance', name:'20-Year Gratuity Arrears Clearance', kind:'once', cost:1.1e9,
+  { id:'gratuityClearance', name:'20-Year Gratuity Arrears Clearance', kind:'once', cost:1.1e9, mda:'finance',
     desc:'Settle two decades (1999–2019) of unpaid pensioner gratuities in one historic tranche.',
     effects:(g)=>{ g.approval = clamp(g.approval + 12); g.health = clamp(g.health + 2); } },
-  { id:'securityVote', name:'Security Trust Fund Expansion', kind:'toggle', cost:200e6, monthly:180e6,
+  { id:'securityVote', name:'Security Trust Fund Expansion', kind:'toggle', cost:200e6, monthly:180e6, mda:'security',
     desc:'Recurring funding for joint military-vigilante patrols on the Madagali–Michika axis and rapid-response units statewide.',
     effects:(g)=>{ g.security = clamp(g.security + 5); } },
-  { id:'floodDefense', name:'River Benue Flood Defenses', kind:'once', cost:600e6,
+  { id:'floodDefense', name:'River Benue Flood Defenses', kind:'once', cost:600e6, mda:'infrastructure',
     desc:'Embankments and drainage works around Numan, Fufore, Demsa and Yola South ahead of the rainy season.',
     effects:(g)=>{ g.infra = clamp(g.infra + 5); } },
-  { id:'roadConstruction', name:'Mubi–Maiha & Rural Roads Programme', kind:'once', cost:1.5e9,
+  { id:'roadConstruction', name:'Mubi–Maiha & Rural Roads Programme', kind:'once', cost:1.5e9, mda:'infrastructure',
     desc:'Capital works unlocking World Bank RAAMP counterpart funding for rural access and agricultural marketing roads.',
     effects:(g)=>{ g.infra = clamp(g.infra + 10); g.approval = clamp(g.approval + 6); } },
-  { id:'agileEducation', name:'AGILE Girls’ Education Co-Funding', kind:'once', cost:300e6,
+  { id:'agileEducation', name:'AGILE Girls’ Education Co-Funding', kind:'once', cost:300e6, mda:'education',
     desc:'State counterpart share of the ~₦97bn World Bank AGILE project educating adolescent girls across 100 schools.',
     effects:(g)=>{ g.education = clamp(g.education + 8); g.approval = clamp(g.approval + 5); } },
-  { id:'healthExpansion', name:'BHCPF Primary Healthcare Expansion', kind:'once', cost:400e6,
+  { id:'healthExpansion', name:'BHCPF Primary Healthcare Expansion', kind:'once', cost:400e6, mda:'health',
     desc:'Upgrade primary healthcare centres statewide under the Basic Healthcare Provision Fund; strengthens outbreak response.',
     effects:(g)=>{ g.health = clamp(g.health + 8); } },
-  { id:'schoolFeeding', name:'Home-Grown School Feeding Programme', kind:'toggle', cost:60e6, monthly:110e6,
+  { id:'schoolFeeding', name:'Home-Grown School Feeding Programme', kind:'toggle', cost:60e6, monthly:110e6, mda:'education',
     desc:'Daily meals for public primary pupils, sourced from local farmers — boosts enrolment and rural incomes.',
     effects:(g)=>{ g.education = clamp(g.education + 3); g.approval = clamp(g.approval + 2); } },
-  { id:'investmentSummit', name:'Adamawa Investment & Trade Summit', kind:'once', cost:200e6,
+  { id:'investmentSummit', name:'Adamawa Investment & Trade Summit', kind:'once', cost:200e6, mda:'executive',
     desc:'Host investors around agro-processing (maize, cotton, groundnut, gum arabic) and Sukur Kingdom heritage tourism.',
     effects:(g)=>{
       if(Math.random() < 0.6){ g.igrMult += 0.10; g.infra = clamp(g.infra + 3); }
       else { g.approval = clamp(g.approval - 1); }
     } },
-  { id:'agricSupport', name:'Fertiliser Subsidy & Grain Reserve', kind:'once', cost:250e6,
+  { id:'agricSupport', name:'Fertiliser Subsidy & Grain Reserve', kind:'once', cost:250e6, mda:'agriEnv',
     desc:'Support smallholder maize, guinea corn and groundnut farmers; eases herder–farmer tension over scarce land.',
     effects:(g)=>{ g.igrMult += 0.06; g.approval = clamp(g.approval + 4); g.security = clamp(g.security + 2); } },
 ];
@@ -567,126 +691,126 @@ function recomputeRecurring(){
 
 /* ===================== RANDOM EVENTS ===================== */
 const EVENTS = [
-  { id:'insurgency', weight:3,
+  { id:'insurgency', weight:3, mda:'security',
     title:'Security Alert: Madagali–Michika Axis',
     kicker:'CRISIS', tone:'crisis',
     body:'Intelligence from the State Security Council reports suspected ISWAP remnants raiding grazing settlements near Madagali and Michika, close to the Borno border. Villagers are appealing for reinforcement.',
     choices:[
       { label:'Deploy the Security Trust Fund and reinforce joint patrols', note:'−₦300M · Security +5 · Approval +4',
-        apply:(g)=>{ g.cash -= 300e6; g.security = clamp(g.security+5); g.approval = clamp(g.approval+4); } },
+        apply:(g)=>{ spend('security', 300e6); g.security = clamp(g.security+5); g.approval = clamp(g.approval+4); } },
       { label:'Request Federal Army backup, preserve state funds', note:'Security +1 · Approval −2',
         apply:(g)=>{ g.security = clamp(g.security+1); g.approval = clamp(g.approval-2); } },
       { label:'Monitor the situation only', note:'Security −6 · Approval −5',
         apply:(g)=>{ g.security = clamp(g.security-6); g.approval = clamp(g.approval-5); } },
     ] },
-  { id:'flood', weight:4, season:[4,5,6,7,8],
+  { id:'flood', weight:4, season:[4,5,6,7,8], mda:'infrastructure',
     title:'River Benue Overflows Near Numan and Fufore',
     kicker:'CRISIS', tone:'crisis',
     body:'Seasonal rains have swollen the River Benue, threatening farmland and homes across Numan, Fufore, Demsa and Yola South.',
     choices:[
       { label:'Declare a state of emergency, dispatch SEMA relief', note:'−₦280M · Approval +5 · Health +2',
-        apply:(g)=>{ const mit = policyById('floodDefense').active ? 0.5 : 1; g.cash -= 280e6*mit; g.approval = clamp(g.approval+5); g.health = clamp(g.health+2); } },
+        apply:(g)=>{ const mit = policyById('floodDefense').active ? 0.5 : 1; spend('infrastructure', 280e6*mit); g.approval = clamp(g.approval+5); g.health = clamp(g.health+2); } },
       { label:'Provide token relief only', note:'−₦60M · Approval −2',
-        apply:(g)=>{ g.cash -= 60e6; g.approval = clamp(g.approval-2); } },
+        apply:(g)=>{ spend('infrastructure', 60e6); g.approval = clamp(g.approval-2); } },
       { label:'Defer response, prioritise the treasury', note:'Approval −8 · Health −4',
         apply:(g)=>{ const mit = policyById('floodDefense').active ? 0.5 : 1; g.approval = clamp(g.approval-8*mit); g.health = clamp(g.health-4*mit); } },
     ] },
-  { id:'herderFarmer', weight:2,
+  { id:'herderFarmer', weight:2, mda:'agriEnv',
     title:'Herder–Farmer Clash in Numan / Girei',
     kicker:'CRISIS', tone:'crisis',
     body:'Competition over shrinking grazing routes has triggered violent clashes between herders and farming communities.',
     choices:[
       { label:'Convene a grazing-reserve dialogue and compensate victims', note:'−₦150M · Security +3 · Approval +3',
-        apply:(g)=>{ g.cash -= 150e6; g.security = clamp(g.security+3); g.approval = clamp(g.approval+3); } },
+        apply:(g)=>{ spend('agriEnv', 150e6); g.security = clamp(g.security+3); g.approval = clamp(g.approval+3); } },
       { label:'Deploy police to separate the parties only', note:'−₦60M · Security +1',
-        apply:(g)=>{ g.cash -= 60e6; g.security = clamp(g.security+1); } },
+        apply:(g)=>{ spend('agriEnv', 60e6); g.security = clamp(g.security+1); } },
       { label:'Leave it to local authorities', note:'Security −5 · Approval −4',
         apply:(g)=>{ g.security = clamp(g.security-5); g.approval = clamp(g.approval-4); } },
     ] },
-  { id:'ghostWorkers', weight:2, condition:(g)=> !policyById('payrollAudit').active,
+  { id:'ghostWorkers', weight:2, mda:'finance', condition:(g)=> !policyById('payrollAudit').active,
     title:'Auditor-General Flags Ghost Workers',
     kicker:'MEMO', tone:'routine',
     body:'A leaked audit memo suggests hundreds of non-existent staff remain on Adamawa’s payroll, quietly draining scarce wage resources.',
     choices:[
       { label:'Order an immediate independent audit', note:'−₦80M · Wage bill −6% · Approval +5',
-        apply:(g)=>{ g.cash -= 80e6; g.wageBill *= 0.94; policyById('payrollAudit').active = true; g.approval = clamp(g.approval+5); } },
+        apply:(g)=>{ spend('finance', 80e6); g.wageBill *= 0.94; policyById('payrollAudit').active = true; g.approval = clamp(g.approval+5); } },
       { label:'Dismiss the claims publicly', note:'Approval −6',
         apply:(g)=>{ g.approval = clamp(g.approval-6); } },
     ] },
-  { id:'wageAward', weight:2,
+  { id:'wageAward', weight:2, mda:'finance',
     title:'Organised Labour Demands Wage-Award Arrears',
     kicker:'CRISIS', tone:'crisis',
     body:'State chapters of the NLC and TUC threaten an indefinite strike over unpaid portions of the Federal Wage Award.',
     choices:[
       { label:'Pay arrears in full', note:'−₦400M · Approval +7',
-        apply:(g)=>{ g.cash -= 400e6; g.approval = clamp(g.approval+7); } },
+        apply:(g)=>{ spend('finance', 400e6); g.approval = clamp(g.approval+7); } },
       { label:'Negotiate a partial payment', note:'−₦200M · Approval +2',
-        apply:(g)=>{ g.cash -= 200e6; g.approval = clamp(g.approval+2); } },
+        apply:(g)=>{ spend('finance', 200e6); g.approval = clamp(g.approval+2); } },
       { label:'Reject the demand', note:'Security −2 · Approval −9 · Education −3',
         apply:(g)=>{ g.security = clamp(g.security-2); g.approval = clamp(g.approval-9); g.education = clamp(g.education-3); } },
     ] },
-  { id:'grant', weight:3,
+  { id:'grant', weight:3, mda:null,
     title:'Donor Disbursement Received',
     kicker:'GOOD NEWS', tone:'good',
     body:'', // filled dynamically
     choices:[ { label:'Acknowledge and channel to Planning Commission', note:'', apply:(g)=>{} } ] },
-  { id:'aun', weight:1,
+  { id:'aun', weight:1, mda:'education',
     title:'American University of Nigeria Proposes Partnership',
     kicker:'MEMO', tone:'info',
     body:'AUN Yola proposes a joint scholarship and ICT-training scheme for indigenous students from across the state.',
     choices:[
       { label:'Co-fund the scholarship scheme', note:'−₦150M · Education +6 · Approval +3',
-        apply:(g)=>{ g.cash -= 150e6; g.education = clamp(g.education+6); g.approval = clamp(g.approval+3); } },
+        apply:(g)=>{ spend('education', 150e6); g.education = clamp(g.education+6); g.approval = clamp(g.approval+3); } },
       { label:'Decline for now', note:'No effect', apply:(g)=>{} },
     ] },
-  { id:'sukur', weight:1,
+  { id:'sukur', weight:1, mda:'agriEnv',
     title:'UNESCO Renews Interest in the Sukur Cultural Landscape',
     kicker:'MEMO', tone:'info',
     body:'Sukur Kingdom, Adamawa’s UNESCO World Heritage Site in the Mandara Mountains, is proposed for a heritage-tourism revival to diversify the economy beyond agriculture.',
     choices:[
       { label:'Invest in access roads and a visitor centre', note:'−₦300M · Infra +4 · IGR +5%',
-        apply:(g)=>{ g.cash -= 300e6; g.infra = clamp(g.infra+4); g.igrMult += 0.05; } },
+        apply:(g)=>{ spend('agriEnv', 300e6); g.infra = clamp(g.infra+4); g.igrMult += 0.05; } },
       { label:'Shelve the proposal', note:'No effect', apply:(g)=>{} },
     ] },
-  { id:'meningitis', weight:2, season:[11,0,1,2],
+  { id:'meningitis', weight:2, season:[11,0,1,2], mda:'health',
     title:'Meningitis Cluster Reported This Harmattan',
     kicker:'CRISIS', tone:'crisis',
     body:'Adamawa sits within Nigeria’s meningitis belt; the Ministry of Health reports a cluster of cases in Mubi and Hong LGAs as dry, dusty harmattan winds set in.',
     choices:[
       { label:'Launch an emergency vaccination and PHC response', note:'−₦220M · Health +6 · Approval +3',
-        apply:(g)=>{ const mit = policyById('healthExpansion').active ? 0.5 : 1; g.cash -= 220e6*mit; g.health = clamp(g.health+6); g.approval = clamp(g.approval+3); } },
+        apply:(g)=>{ const mit = policyById('healthExpansion').active ? 0.5 : 1; spend('health', 220e6*mit); g.health = clamp(g.health+6); g.approval = clamp(g.approval+3); } },
       { label:'Monitor only', note:'Health −5 · Approval −3',
         apply:(g)=>{ g.health = clamp(g.health-5); g.approval = clamp(g.approval-3); } },
     ] },
-  { id:'contractor', weight:2,
+  { id:'contractor', weight:2, mda:'infrastructure',
     title:'Stalled Road Project Sparks Public Anger',
     kicker:'MEMO', tone:'routine',
     body:'A contractor handling a rural road link has abandoned the site for six months, citing unpaid certificates.',
     choices:[
       { label:'Clear certificates and order resumption', note:'−₦350M · Infra +5 · Approval +4',
-        apply:(g)=>{ g.cash -= 350e6; g.infra = clamp(g.infra+5); g.approval = clamp(g.approval+4); } },
+        apply:(g)=>{ spend('infrastructure', 350e6); g.infra = clamp(g.infra+5); g.approval = clamp(g.approval+4); } },
       { label:'Blacklist the contractor and re-tender', note:'−₦120M · Infra +1',
-        apply:(g)=>{ g.cash -= 120e6; g.infra = clamp(g.infra+1); } },
+        apply:(g)=>{ spend('infrastructure', 120e6); g.infra = clamp(g.infra+1); } },
       { label:'Ignore the matter', note:'Infra −3 · Approval −4',
         apply:(g)=>{ g.infra = clamp(g.infra-3); g.approval = clamp(g.approval-4); } },
     ] },
-  { id:'faacShort', weight:2,
+  { id:'faacShort', weight:2, mda:null,
     title:'Federation Account Shortfall',
     kicker:'NOTICE', tone:'crisis',
     body:'Volatile crude prices and exchange-rate swings at this month’s FAAC meeting in Abuja cut disbursements to all states.',
     choices:[ { label:'Note the shortfall', note:'This month’s FAAC reduced by ~45%', apply:(g)=>{ g.faacShortThisMonth = true; } } ] },
-  { id:'boirWin', weight:2,
+  { id:'boirWin', weight:2, mda:null,
     title:'Board of Internal Revenue Reports Overperformance',
     kicker:'GOOD NEWS', tone:'good',
     body:'A market-levy enforcement drive and expanded tax-net capture the informal sector better than projected this month.',
     choices:[ { label:'Commend the Board', note:'This month’s IGR up ~25%', apply:(g)=>{ g.igrBoostThisMonth = true; } } ] },
-  { id:'pensionerProtest', weight:1, condition:(g)=> !policyById('gratuityClearance').active,
+  { id:'pensionerProtest', weight:1, mda:'finance', condition:(g)=> !policyById('gratuityClearance').active,
     title:'Pensioners Protest Outside Government House',
     kicker:'CRISIS', tone:'crisis',
     body:'Retirees owed gratuities stretching back to 1999 march on Government House, Yola, demanding a clearance timetable.',
     choices:[
       { label:'Launch the gratuity clearance programme now', note:'−₦1.1B · Approval +12',
-        apply:(g)=>{ if(g.cash >= 1.1e9){ g.cash -= 1.1e9; policyById('gratuityClearance').active = true; g.approval = clamp(g.approval+12); g.health = clamp(g.health+2);} else { g.approval = clamp(g.approval-3); } } },
+        apply:(g)=>{ if(g.cash >= 1.1e9){ spend('finance', 1.1e9); policyById('gratuityClearance').active = true; g.approval = clamp(g.approval+12); g.health = clamp(g.health+2);} else { g.approval = clamp(g.approval-3); } } },
       { label:'Promise future action', note:'Approval −3',
         apply:(g)=>{ g.approval = clamp(g.approval-3); } },
     ] },
@@ -713,43 +837,63 @@ function grantFlavor(){
 
 /* ===================== CORE TURN LOGIC ===================== */
 function pushLog(text, tone){
-  G.log.push({ month: G.monthIndex, label: G.monthIndex < 0 ? 'PRE-TERM' : monthLabel(G.monthIndex), text, tone });
+  const label = G.monthIndex < 0 ? 'PRE-TERM' : `Wk${G.weekInMonth+1} · ${monthLabel(G.monthIndex)}`;
+  G.log.push({ month: G.monthIndex, week: G.weekInMonth, label, text, tone });
 }
 
 function runRevenue(){
   G.faacShortThisMonth = false;
   G.igrBoostThisMonth = false;
-  // events that set flags run after; but base revenue computed first, adjustment applied there instead.
   let faac = G.faacBase * (0.90 + Math.random()*0.30);
   let igr = G.igrBase * G.igrMult * (0.92 + Math.random()*0.16);
   G.lastFaac = faac; G.lastIgr = igr;
   G.cash += faac + igr;
-  pushLog(`FAAC allocation received: ${fmt(faac)}`, 'revenue');
-  pushLog(`IGR collected: ${fmt(igr)}`, 'revenue');
+  pushLog(`Third-week remittance — FAAC allocation received: ${fmt(faac)}`, 'revenue');
+  pushLog(`Third-week remittance — IGR collected: ${fmt(igr)}`, 'revenue');
 }
 
-function runMandatoryExpenditure(){
+function buildFinanceMemo(){
   const debtService = G.debt * 0.016;
-  const total = G.wageBill + G.pensionBill + G.overhead + G.recurringCosts + debtService;
-  G.cash -= total;
-  let line = `Salaries ${fmt(G.wageBill)}, pensions ${fmt(G.pensionBill)}, overheads ${fmt(G.overhead)}`;
-  if(G.recurringCosts > 0) line += `, programme upkeep ${fmt(G.recurringCosts)}`;
-  if(G.debt > 0) line += `, debt service ${fmt(debtService)}`;
-  line += ' settled this month.';
-  pushLog(line, 'expense');
-  if(G.cash < 0){
-    G.missedSalaryStreak++;
-    G.approval = clamp(G.approval - 6);
-    G.security = clamp(G.security - 3);
-    pushLog('Treasury shortfall — civil servants and pensioners go unpaid in full this month. Unions threaten strike action.', 'crisis');
-  } else {
-    if(G.missedSalaryStreak > 0) pushLog('Arrears cleared — full payment restored.', 'good');
-    G.missedSalaryStreak = 0;
+  const wagePension = G.wageBill + G.pensionBill + debtService;
+  const overheadTotal = G.overhead + G.recurringCosts;
+  const grandTotal = wagePension + overheadTotal;
+  let bodyLines = `The Accountant-General presents this month's obligations following the third-week FAAC/IGR remittance (treasury now ${fmt(G.cash)}): wages ${fmt(G.wageBill)}, pensions ${fmt(G.pensionBill)}, overheads ${fmt(G.overhead)}`;
+  if(G.recurringCosts > 0) bodyLines += `, active-programme upkeep ${fmt(G.recurringCosts)}`;
+  if(G.debt > 0) bodyLines += `, debt service ${fmt(debtService)}`;
+  bodyLines += ` — total ${fmt(grandTotal)}.`;
+
+  function settleOutcome(g){
+    if(g.cash < 0){
+      g.missedSalaryStreak++;
+      g.approval = clamp(g.approval - 6);
+      g.security = clamp(g.security - 3);
+      pushLog('Treasury shortfall — civil servants and pensioners go unpaid in full this month. Unions threaten strike action.', 'crisis');
+    } else {
+      if(g.missedSalaryStreak > 0) pushLog('Arrears cleared — full payment restored.', 'good');
+      g.missedSalaryStreak = 0;
+    }
   }
+  function spendRecurringByPolicy(){
+    POLICIES.filter(p => p.kind === 'toggle' && p.active).forEach(p => spend(p.mda, p.monthly));
+  }
+
+  return {
+    id:'financeMemo', mda:null, kicker:'FINANCE', tone:'crisis',
+    title:'Third-Week Remittance: Payroll, Pensions & Overheads',
+    body: bodyLines,
+    choices:[
+      { label:'Approve full remittance in full', note:`−${fmt(grandTotal)}`,
+        apply:(g)=>{ spend('finance', wagePension); spend('operations', g.overhead); spendRecurringByPolicy(); settleOutcome(g); } },
+      { label:'Pay wages & pensions only — defer overheads and programme upkeep', note:`−${fmt(wagePension)} · Infra −1 · Approval −1`,
+        apply:(g)=>{ spend('finance', wagePension); g.approval = clamp(g.approval-1); g.infra = clamp(g.infra-1); settleOutcome(g); } },
+      { label:'Defer the entire remittance this month', note:'Approval −6 · Security −3',
+        apply:(g)=>{ g.missedSalaryStreak++; g.approval = clamp(g.approval-6); g.security = clamp(g.security-3); pushLog('Payroll remittance deferred by executive order — unions threaten strike action.', 'crisis'); } },
+    ]
+  };
 }
 
-function pickEvent(){
-  if(Math.random() < 0.12) return null; // quiet routine month
+function pickRandomMemo(){
+  if(Math.random() < 0.12) return null; // quiet routine week
   const moy = (START_MONTH + G.monthIndex) % 12;
   let pool = EVENTS.filter(e => (!e.season || e.season.includes(moy)) && (!e.condition || e.condition(G)) && !(G.recentEventIds.slice(-2).includes(e.id)));
   if(pool.length === 0) pool = EVENTS.filter(e => (!e.condition || e.condition(G)));
@@ -759,8 +903,8 @@ function pickEvent(){
   return pool[pool.length-1];
 }
 
-function triggerEvent(){
-  const ev = pickEvent();
+function triggerRandomMemo(){
+  const ev = pickRandomMemo();
   if(!ev){
     const memo = ROUTINE_MEMOS[Math.floor(Math.random()*ROUTINE_MEMOS.length)];
     renderRoutineDesk(memo);
@@ -784,6 +928,40 @@ function triggerEvent(){
   renderEventDesk(ev, body, choices);
 }
 
+function presentCustomMemo(cm){
+  const ev = {
+    id:'custom', mda:cm.mda, kicker:'CUSTOM', tone:'info',
+    title:cm.title,
+  };
+  const body = cm.body || 'An executive initiative drafted directly by the Governor’s office.';
+  const choices = [
+    { label:'Approve and implement', note: cm.cost > 0 ? `−${fmt(cm.cost)}` : 'No direct cost',
+      apply:(g)=>{
+        if(cm.cost > 0) spend(cm.mda, cm.cost);
+        Object.keys(cm.effects).forEach(k => { g[k] = clamp(g[k] + cm.effects[k]); });
+      } },
+    { label:'Withdraw this memo', note:'No effect', apply:(g)=>{} },
+  ];
+  G.pendingEvent = { ev, body, choices };
+  renderEventDesk(ev, body, choices);
+}
+
+function drawNextMemo(){
+  if(G.weekMemosResolved >= MEMOS_PER_WEEK){ renderWeekConcluded(); renderAll(); return; }
+  if(G.financeMemoPending){
+    G.financeMemoPending = false;
+    const fm = buildFinanceMemo();
+    G.pendingEvent = { ev: fm, body: fm.body, choices: fm.choices };
+    renderEventDesk(fm, fm.body, fm.choices);
+    return;
+  }
+  if(G.customMemoQueue.length > 0){
+    presentCustomMemo(G.customMemoQueue.shift());
+    return;
+  }
+  triggerRandomMemo();
+}
+
 function resolveEventChoice(i){
   if(!G.pendingEvent) return;
   const choice = G.pendingEvent.choices[i];
@@ -791,55 +969,52 @@ function resolveEventChoice(i){
   choice.apply(G);
   pushLog(`Decision — "${evTitle}": ${choice.label}`, 'policy');
   G.pendingEvent = null;
-  renderDeskResolved(evTitle, choice.label);
-  renderAll();
-  maybeEndGame();
-}
-
-function renderDeskResolved(title, choiceLabel){
-  document.getElementById('deskTag').textContent = 'RESOLVED';
-  document.getElementById('memoKicker').textContent = 'RESOLVED';
-  document.getElementById('memoKicker').className = 'memo-kicker good';
-  document.getElementById('deskTitle').textContent = title;
-  document.getElementById('deskBody').textContent = `Decision recorded: ${choiceLabel}`;
-  document.getElementById('deskChoices').innerHTML = '';
-  document.getElementById('advanceBtn').disabled = false;
-  document.getElementById('advanceBtn').textContent = 'Advance to Next Month →';
+  onMemoResolved();
 }
 
 function ackRoutine(){
   pushLog('Routine memo acknowledged.', 'routine');
+  onMemoResolved();
+}
+
+function onMemoResolved(){
+  G.weekMemosResolved++;
+  renderAll();
+  if(maybeEndGame()) return;
+  drawNextMemo();
   renderAll();
 }
 
 /* ===================== ACTIONS ===================== */
+function gameActive(){ return G && G.monthIndex >= 0 && !G.gameOver; }
+
 function useAction(){
-  if(G.actionsLeft <= 0){ showToast('No executive bandwidth left this month.'); return false; }
+  if(G.actionsLeft <= 0){ showToast('No executive bandwidth left this week.'); return false; }
   G.actionsLeft--;
   return true;
 }
 
 function holdCabinetMeeting(){
-  if(G.monthIndex < 0){ showToast('Assume office first.'); return; }
+  if(!gameActive()){ showToast('Assume office first.'); return; }
   if(!useAction()) return;
   const bump = 1 + Math.random()*2;
   G.approval = clamp(G.approval + bump);
-  pushLog('Executive Council meeting held — commissioners align on priorities for the month.', 'info');
+  pushLog('Executive Council meeting held — commissioners align on priorities for the week.', 'info');
   renderAll();
 }
 
 function publicAddress(){
-  if(G.monthIndex < 0){ showToast('Assume office first.'); return; }
+  if(!gameActive()){ showToast('Assume office first.'); return; }
   if(!useAction()) return;
   const healthy = G.cash > 0 && G.missedSalaryStreak === 0;
   const delta = healthy ? (2 + Math.random()*2) : -(1 + Math.random()*2);
   G.approval = clamp(G.approval + delta);
-  pushLog(healthy ? 'A televised address highlighting the month’s progress lifts public mood.' : 'A televised address does little to calm public frustration over unmet obligations.', healthy ? 'good' : 'crisis');
+  pushLog(healthy ? 'A televised address highlighting recent progress lifts public mood.' : 'A televised address does little to calm public frustration over unmet obligations.', healthy ? 'good' : 'crisis');
   renderAll();
 }
 
 function openLoanModal(){
-  if(G.monthIndex < 0){ showToast('Assume office first.'); return; }
+  if(!gameActive()){ showToast('Assume office first.'); return; }
   document.getElementById('loanModalOverlay').classList.add('show');
 }
 function takeLoan(amount){
@@ -853,16 +1028,16 @@ function takeLoan(amount){
 }
 
 function openPolicyModal(){
-  if(G.monthIndex < 0){ showToast('Assume office first.'); return; }
+  if(!gameActive()){ showToast('Assume office first.'); return; }
   renderPolicyModalList();
   document.getElementById('policyModalOverlay').classList.add('show');
 }
 function enactPolicy(id){
   const p = policyById(id);
   if(p.active) return;
-  if(G.actionsLeft <= 0){ showToast('No executive bandwidth left this month.'); return; }
+  if(G.actionsLeft <= 0){ showToast('No executive bandwidth left this week.'); return; }
   if(G.cash < p.cost){ showToast('Insufficient treasury funds for this policy.'); return; }
-  G.cash -= p.cost;
+  spend(p.mda, p.cost);
   p.active = true;
   G.actionsLeft--;
   if(p.kind === 'toggle') recomputeRecurring();
@@ -873,19 +1048,68 @@ function enactPolicy(id){
 }
 function closeModal(id){ document.getElementById(id).classList.remove('show'); }
 
-/* ===================== MONTH ADVANCE ===================== */
-function advanceMonth(){
+/* ===================== CUSTOM MEMO ===================== */
+function populateCustomMemoMdaSelect(){
+  const sel = document.getElementById('cmMda');
+  if(sel.options.length) return;
+  MDA_LIST.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.id; opt.textContent = m.name;
+    sel.appendChild(opt);
+  });
+}
+function openCustomMemoModal(){
+  if(!gameActive()){ showToast('Assume office first.'); return; }
+  populateCustomMemoMdaSelect();
+  document.getElementById('customMemoModalOverlay').classList.add('show');
+}
+function submitCustomMemo(){
+  const title = document.getElementById('cmTitle').value.trim();
+  if(!title){ showToast('Give the memo a title first.'); return; }
+  if(G.customMemoQueue.length >= 5){ showToast('The desk queue is full — resolve pending memos first.'); return; }
+  const body = document.getElementById('cmBody').value.trim();
+  const mda = document.getElementById('cmMda').value;
+  const cost = Math.max(0, Number(document.getElementById('cmCost').value) || 0);
+  const effects = {};
+  const s1 = document.getElementById('cmStat1').value, d1 = Number(document.getElementById('cmDelta1').value) || 0;
+  const s2 = document.getElementById('cmStat2').value, d2 = Number(document.getElementById('cmDelta2').value) || 0;
+  if(s1) effects[s1] = (effects[s1]||0) + d1;
+  if(s2) effects[s2] = (effects[s2]||0) + d2;
+  G.customMemoQueue.push({ title, body, mda, cost, effects });
+  closeModal('customMemoModalOverlay');
+  document.getElementById('cmTitle').value = '';
+  document.getElementById('cmBody').value = '';
+  document.getElementById('cmCost').value = '100000000';
+  document.getElementById('cmStat1').value = 'approval'; document.getElementById('cmDelta1').value = '3';
+  document.getElementById('cmStat2').value = ''; document.getElementById('cmDelta2').value = '0';
+  showToast('Custom memo queued for the desk.');
+}
+
+/* ===================== WEEK ADVANCE ===================== */
+function isLastWeekOfTerm(){ return G.monthIndex === TERM_MONTHS - 1 && G.weekInMonth === WEEKS_PER_MONTH - 1; }
+
+function advanceWeek(){
   if(G.pendingEvent){ showToast('Resolve the memo on your desk before proceeding.'); return; }
+  if(G.weekMemosResolved < MEMOS_PER_WEEK && G.monthIndex >= 0){ showToast('All five memos must be approved before the week concludes.'); return; }
   if(G.gameOver) return;
-  if(G.monthIndex >= TERM_MONTHS - 1){ endGame('termComplete'); return; }
-  G.monthIndex++;
+  if(G.monthIndex >= 0 && isLastWeekOfTerm()){ endGame('termComplete'); return; }
+
+  if(G.monthIndex < 0){
+    G.monthIndex = 0; G.weekInMonth = 0;
+  } else {
+    G.weekInMonth++;
+    if(G.weekInMonth >= WEEKS_PER_MONTH){ G.weekInMonth = 0; G.monthIndex++; }
+  }
+  G.weekMemosResolved = 0;
   G.actionsLeft = 2;
   recomputeRecurring();
-  runRevenue();
-  runMandatoryExpenditure();
+
+  if(G.weekInMonth === 2){ // third week of the month
+    runRevenue();
+    G.financeMemoPending = true;
+  }
   G.history.push(G.cash);
-  if(maybeEndGame()) return;
-  triggerEvent();
+  drawNextMemo();
   renderAll();
 }
 
@@ -898,9 +1122,34 @@ function maybeEndGame(){
 /* ===================== RENDERING ===================== */
 function renderHeader(){
   document.getElementById('govTitle').textContent = `Gov. ${G.govName || 'Governor'}`;
-  document.getElementById('monthLabel').textContent = G.monthIndex < 0 ? 'Inauguration — August 2026' : monthLabel(G.monthIndex);
-  const pct = G.monthIndex < 0 ? 0 : ((G.monthIndex+1) / TERM_MONTHS) * 100;
-  document.getElementById('termProgress').style.width = pct + '%';
+  document.getElementById('monthLabel').textContent = G.monthIndex < 0
+    ? 'Inauguration — August 2026'
+    : `Week ${G.weekInMonth+1} of ${WEEKS_PER_MONTH} · ${monthLabel(G.monthIndex)}`;
+  const weeksElapsed = G.monthIndex < 0 ? 0 : (G.monthIndex * WEEKS_PER_MONTH + G.weekInMonth + 1);
+  document.getElementById('termProgress').style.width = (weeksElapsed / TERM_WEEKS) * 100 + '%';
+}
+
+function renderWeekDots(){
+  const el = document.getElementById('weekDots');
+  let html = '';
+  for(let i = 0; i < MEMOS_PER_WEEK; i++){
+    const cls = i < G.weekMemosResolved ? 'done' : (i === G.weekMemosResolved ? 'current' : '');
+    html += `<i class="${cls}"></i>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderAdvanceButton(){
+  const btn = document.getElementById('advanceBtn');
+  if(G.gameOver){ btn.disabled = true; return; }
+  if(G.monthIndex < 0){ btn.disabled = false; btn.textContent = 'Begin First Week →'; return; }
+  if(G.weekMemosResolved >= MEMOS_PER_WEEK){
+    btn.disabled = false;
+    btn.textContent = isLastWeekOfTerm() ? 'Conclude Final Week & End Term →' : 'Conclude Week & Advance →';
+  } else {
+    btn.disabled = true;
+    btn.textContent = `Resolve remaining memos (${MEMOS_PER_WEEK - G.weekMemosResolved} left)`;
+  }
 }
 
 function renderStats(){
@@ -921,11 +1170,10 @@ function renderStats(){
   document.getElementById('barHealth').style.width = clamp(G.health) + '%';
   document.getElementById('barEducation').style.width = clamp(G.education) + '%';
 
-  document.getElementById('bandwidth').textContent = `Executive bandwidth: ${G.actionsLeft}/2`;
+  document.getElementById('bandwidth').textContent = `Executive bandwidth: ${G.actionsLeft}/2 this week`;
 }
 
 function renderRoutineDesk(memo){
-  document.getElementById('deskTag').textContent = 'MEMO';
   document.getElementById('memoKicker').textContent = 'ROUTINE';
   document.getElementById('memoKicker').className = 'memo-kicker routine';
   document.getElementById('deskTitle').textContent = 'Routine Business';
@@ -937,12 +1185,9 @@ function renderRoutineDesk(memo){
   btn.innerHTML = '<span class="c-label">Acknowledge</span>';
   btn.onclick = ackRoutine;
   cont.appendChild(btn);
-  document.getElementById('advanceBtn').disabled = false;
-  document.getElementById('advanceBtn').textContent = 'Advance to Next Month →';
 }
 
 function renderEventDesk(ev, body, choices){
-  document.getElementById('deskTag').textContent = ev.kicker;
   document.getElementById('memoKicker').textContent = ev.kicker;
   document.getElementById('memoKicker').className = 'memo-kicker ' + ev.tone;
   document.getElementById('deskTitle').textContent = ev.title;
@@ -956,19 +1201,22 @@ function renderEventDesk(ev, body, choices){
     btn.onclick = () => resolveEventChoice(i);
     cont.appendChild(btn);
   });
-  document.getElementById('advanceBtn').disabled = true;
-  document.getElementById('advanceBtn').textContent = 'Resolve the memo above first';
+}
+
+function renderWeekConcluded(){
+  document.getElementById('memoKicker').textContent = 'WEEK CONCLUDED';
+  document.getElementById('memoKicker').className = 'memo-kicker good';
+  document.getElementById('deskTitle').textContent = `Week ${G.weekInMonth+1} Concluded`;
+  document.getElementById('deskBody').textContent = 'All five memos for this week have been addressed. Advance when ready.';
+  document.getElementById('deskChoices').innerHTML = '';
 }
 
 function renderIntroDesk(){
-  document.getElementById('deskTag').textContent = 'BRIEFING';
   document.getElementById('memoKicker').textContent = 'BRIEFING';
   document.getElementById('memoKicker').className = 'memo-kicker info';
   document.getElementById('deskTitle').textContent = 'Inauguration — Government House, Yola';
   document.getElementById('deskBody').textContent = `Your Excellency, the opening treasury balance stands at ${fmt(G.cash)}. Convene your first Executive Council meeting to begin governing.`;
   document.getElementById('deskChoices').innerHTML = '';
-  document.getElementById('advanceBtn').disabled = false;
-  document.getElementById('advanceBtn').textContent = 'Begin First Month →';
 }
 
 function renderLedgerTab(){
@@ -983,6 +1231,25 @@ function renderLedgerTab(){
     <div class="ledger-row"><span>Programme upkeep</span><span>${fmt(G.recurringCosts)}</span></div>
     <div class="ledger-row"><span>Outstanding debt</span><span>${fmt(G.debt)}</span></div>
   `;
+}
+
+function renderMdaList(){
+  const el = document.getElementById('mdaList');
+  if(!el) return;
+  el.innerHTML = MDA_LIST.map(m => {
+    const spent = G.mdaSpend[m.id] || 0;
+    const pct = (spent / m.budget) * 100;
+    const barClass = pct > 95 ? 'b-alarm' : (pct >= 40 ? 'b-benue' : 'b-millet');
+    return `
+      <div class="mda-item">
+        <div class="m-top">
+          <span class="m-name">${m.name}</span>
+          <span class="m-pct">${pct.toFixed(1)}%</span>
+        </div>
+        <div class="m-figures">${fmt(spent)} released of ${fmt(m.budget)} term budget</div>
+        <div class="stat-bar"><i class="${barClass}" style="width:${Math.min(100,pct)}%"></i></div>
+      </div>`;
+  }).join('');
 }
 
 function policyRowHtml(p){
@@ -1062,13 +1329,17 @@ function switchTab(name){
   document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
   if(name === 'ledger') renderLedgerTab();
   if(name === 'policies') renderPolicyList();
+  if(name === 'mdas') renderMdaList();
 }
 
 function renderAll(){
   renderHeader();
   renderStats();
+  renderWeekDots();
+  renderAdvanceButton();
   renderLedgerTab();
   renderPolicyList();
+  renderMdaList();
   renderLog();
 }
 
@@ -1098,13 +1369,9 @@ function startGame(){
   G.govName = nameInput.value.trim() || 'Governor';
   document.getElementById('intro').style.display = 'none';
   document.getElementById('game').style.display = 'block';
-  renderHeader();
-  renderStats();
   renderIntroDesk();
-  renderLedgerTab();
-  renderPolicyList();
   pushLog(`${G.govName} is sworn in as Executive Governor of Adamawa State with an opening treasury balance of ${fmt(G.cash)}.`, 'info');
-  renderLog();
+  renderAll();
 }
 
 function computeGrade(){
@@ -1121,20 +1388,21 @@ function computeGrade(){
 
 function endGame(reason){
   G.gameOver = true;
-  document.getElementById('advanceBtn').disabled = true;
   renderAll();
   const modal = document.getElementById('endModalOverlay');
   const head = document.getElementById('endHeadline');
   const body = document.getElementById('endBody');
   let gradeInfo, narrative;
+  const whenLabel = `Week ${G.weekInMonth+1}, ${monthLabel(G.monthIndex)}`;
+  const weeksServed = G.monthIndex * WEEKS_PER_MONTH + G.weekInMonth + 1;
 
   if(reason === 'impeached'){
     gradeInfo = { grade:'F', title:'Impeached' };
-    narrative = `With public approval collapsing to ${Math.round(G.approval)}%, the State House of Assembly moves a successful impeachment motion against Gov. ${G.govName} in ${monthLabel(G.monthIndex)}. Your tenure ends in disgrace.`;
+    narrative = `With public approval collapsing to ${Math.round(G.approval)}%, the State House of Assembly moves a successful impeachment motion against Gov. ${G.govName} in ${whenLabel}. Your tenure ends in disgrace.`;
     head.textContent = 'Removed from Office';
   } else if(reason === 'collapse'){
     gradeInfo = { grade:'F', title:'Fiscal Collapse' };
-    narrative = `Three consecutive months of unpaid salaries and a treasury deep in overdraft force the Federal Government to intervene in Adamawa’s finances in ${monthLabel(G.monthIndex)}. History will not be kind to this administration.`;
+    narrative = `Repeated unpaid salaries and a treasury deep in overdraft force the Federal Government to intervene in Adamawa’s finances in ${whenLabel}. History will not be kind to this administration.`;
     head.textContent = 'State of Fiscal Emergency';
   } else {
     gradeInfo = computeGrade();
@@ -1148,6 +1416,7 @@ function endGame(reason){
     <p style="color:var(--ink-muted); font-size:13.5px; line-height:1.6;">${narrative}</p>
     <div class="final-stats">
       <div class="fs-row"><span>Months served</span><span>${G.monthIndex+1} / ${TERM_MONTHS}</span></div>
+      <div class="fs-row"><span>Weeks served</span><span>${weeksServed} / ${TERM_WEEKS}</span></div>
       <div class="fs-row"><span>Final treasury</span><span>${fmt(G.cash)}</span></div>
       <div class="fs-row"><span>Outstanding debt</span><span>${fmt(G.debt)}</span></div>
       <div class="fs-row"><span>Public approval</span><span>${Math.round(G.approval)}%</span></div>
