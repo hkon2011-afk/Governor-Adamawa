@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from btcbot.config import Settings
 from btcbot.core.enums import (
@@ -696,8 +696,12 @@ class TradingEngine:
     # --- periodic work -----------------------------------------------------------
 
     async def _maybe_snapshot(self) -> None:
-        """Persist an equity point at a fixed cadence."""
-        now = asyncio.get_event_loop().time()
+        """Persist an equity point at a fixed cadence.
+
+        Uses the loop's monotonic clock rather than wall time, so an NTP step
+        cannot make the cadence stall or fire in a burst.
+        """
+        now = asyncio.get_running_loop().time()
         if now - self._last_snapshot < EQUITY_SNAPSHOT_SECONDS:
             return
         self._last_snapshot = now
@@ -709,9 +713,12 @@ class TradingEngine:
         )
 
     async def _send_daily_summary(self) -> None:
-        """Compose and send the end-of-day report."""
-        yesterday = (utcnow().date().toordinal() - 1)
-        day = datetime.fromordinal(yesterday).strftime("%Y-%m-%d")
+        """Compose and send the end-of-day report.
+
+        Called on a UTC day rollover, so the day being summarised is the one
+        that just ended, not the one starting.
+        """
+        day = (utcnow() - timedelta(days=1)).strftime("%Y-%m-%d")
         counts = await self.repo.trade_counts(mode=self.mode)
 
         stats = {
