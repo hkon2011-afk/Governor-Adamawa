@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>btcbot — BTC/USDT</title>
+<style>
+  /* Self-contained: no CDN, no external fonts. The dashboard must work on a
+     locked-down VPS reached through an SSH tunnel with no internet egress. */
+  :root {
+    --bg: #0e1116; --panel: #161b22; --border: #262d38; --text: #e6edf3;
+    --muted: #8b949e; --green: #3fb950; --red: #f85149; --amber: #d29922;
+    --blue: #58a6ff; --accent: #1f6feb;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f8fa; --panel: #ffffff; --border: #d8dee4; --text: #1f2328;
+      --muted: #656d76; --green: #1a7f37; --red: #cf222e; --amber: #9a6700;
+      --blue: #0969da; --accent: #0969da;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--panel);
+    position: sticky; top: 0; z-index: 10;
+  }
+  h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  .spacer { flex: 1; }
+  .pill {
+    padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border);
+  }
+  .pill.live { background: rgba(248,81,73,.15); color: var(--red); border-color: var(--red); }
+  .pill.paper { background: rgba(88,166,255,.12); color: var(--blue); border-color: var(--blue); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .dot.ok { background: var(--green); }
+  .dot.warn { background: var(--amber); }
+  .dot.bad { background: var(--red); }
+  main { padding: 20px; max-width: 1400px; margin: 0 auto; }
+  .grid {
+    display: grid; gap: 14px; margin-bottom: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .card .label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); font-weight: 600; margin-bottom: 6px;
+  }
+  .card .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .card .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .pos { color: var(--green); } .neg { color: var(--red); } .neutral { color: var(--muted); }
+  section { margin-bottom: 18px; }
+  section > h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); margin: 0 0 10px;
+  }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+  .panel-body { padding: 16px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 12px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); border-bottom: 1px solid var(--border); font-weight: 600;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:last-child { border-bottom: none; }
+  .tag {
+    display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 11px;
+    font-weight: 600; background: var(--border); color: var(--muted);
+  }
+  .tag.long { background: rgba(63,185,80,.15); color: var(--green); }
+  .tag.short { background: rgba(248,81,73,.15); color: var(--red); }
+  .empty { padding: 28px; text-align: center; color: var(--muted); font-size: 13px; }
+  .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; background: var(--accent); }
+  .kv { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+  .kv span:first-child { color: var(--muted); }
+  .cols { display: grid; gap: 14px; grid-template-columns: 2fr 1fr; }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  svg { display: block; width: 100%; height: 140px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>btcbot</h1>
+  <span id="symbol" class="pill">BTCUSDT</span>
+  <span id="mode" class="pill paper">paper</span>
+  <span id="state" class="pill"><span class="dot warn"></span>connecting</span>
+  <div class="spacer"></div>
+  <span id="price" class="pill">—</span>
+  <span id="updated" style="font-size:12px;color:var(--muted)">—</span>
+</header>
+
+<main>
+  <div class="grid" id="tiles">
+    <div class="card"><div class="label">Balance</div><div class="value" id="equity">—</div><div class="sub" id="equity-sub">—</div></div>
+    <div class="card"><div class="label">Unrealised P&amp;L</div><div class="value" id="upnl">—</div><div class="sub" id="upnl-sub">no open position</div></div>
+    <div class="card"><div class="label">Daily P&amp;L</div><div class="value" id="dpnl">—</div><div class="sub">since 00:00 UTC</div></div>
+    <div class="card"><div class="label">Weekly P&amp;L</div><div class="value" id="wpnl">—</div><div class="sub">since Monday</div></div>
+    <div class="card"><div class="label">Win rate</div><div class="value" id="winrate">—</div><div class="sub" id="winrate-sub">—</div></div>
+    <div class="card"><div class="label">Drawdown</div><div class="value" id="dd">—</div><div class="sub" id="dd-sub">—</div></div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <section>
+        <h2>Equity curve</h2>
+        <div class="panel"><div class="panel-body"><svg id="curve" viewBox="0 0 600 140" preserveAspectRatio="none"></svg></div></div>
+      </section>
+
+      <section>
+        <h2>Open position</h2>
+        <div class="panel" id="position-panel"><div class="empty">No open position</div></div>
+      </section>
+
+      <section>
+        <h2>Recent trades</h2>
+        <div class="panel table-wrap">
+          <table>
+            <thead><tr>
+              <th>Opened</th><th>Side</th><th>Entry</th><th>Exit</th>
+              <th>P&amp;L</th><th>R</th><th>Hours</th><th>Reason</th>
+            </tr></thead>
+            <tbody id="trades"><tr><td colspan="8" class="empty">No trades yet</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section>
+        <h2>Strategy status</h2>
+        <div class="panel"><div class="panel-body" id="strategy"></div></div>
+      </section>
+      <section>
+        <h2>Performance</h2>
+        <div class="panel"><div class="panel-body" id="perf"></div></div>
+      </section>
+      <section>
+        <h2>Recent events</h2>
+        <div class="panel"><div class="panel-body" id="events"></div></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const REFRESH_MS = {{REFRESH_MS}};
+
+const fmt = (n, d = 2) =>
+  n === null || n === undefined || Number.isNaN(n)
+    ? "—"
+    : Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (n, d = 2) => (n === null || n === undefined ? "—" : (n * 100).toFixed(d) + "%");
+const signClass = (n) => (n > 0 ? "pos" : n < 0 ? "neg" : "neutral");
+const signed = (n, d = 2) => (n > 0 ? "+" : "") + fmt(n, d);
+
+async function getJSON(url) {
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(url + " -> " + r.status);
+  return r.json();
+}
+
+function setTile(id, text, cls, subId, subText) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = "value " + (cls || "");
+  if (subId && subText !== undefined) document.getElementById(subId).textContent = subText;
+}
+
+function drawCurve(points) {
+  const svg = document.getElementById("curve");
+  if (!points.length) { svg.innerHTML = ""; return; }
+  const vals = points.map((p) => p.equity);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const span = max - min || 1;
+  const W = 600, H = 140, pad = 6;
+  const step = points.length > 1 ? (W - pad * 2) / (points.length - 1) : 0;
+  const xy = vals.map((v, i) => [pad + i * step, H - pad - ((v - min) / span) * (H - pad * 2)]);
+  const line = xy.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1)).join(" ");
+  const area = line + ` L${xy[xy.length - 1][0].toFixed(1)} ${H} L${xy[0][0].toFixed(1)} ${H} Z`;
+  const up = vals[vals.length - 1] >= vals[0];
+  const color = up ? "var(--green)" : "var(--red)";
+  svg.innerHTML =
+    `<path d="${area}" fill="${color}" opacity="0.10"/>` +
+    `<path d="${line}" fill="none" stroke="${color}" stroke-width="1.8" ` +
+    `stroke-linejoin="round" stroke-linecap="round"/>`;
+}
+
+function renderPosition(pos) {
+  const panel = document.getElementById("position-panel");
+  if (!pos) {
+    panel.innerHTML = '<div class="empty">No open position</div>';
+    setTile("upnl", "—", "", "upnl-sub", "no open position");
+    return;
+  }
+  const legs = (pos.take_profits || [])
+    .map((t) => `<span class="tag">${fmt(t.price)} @ ${t.r}R ${t.filled ? "✓" : ""}</span>`)
+    .join(" ");
+  panel.innerHTML = `<div class="panel-body">
+    <div class="kv"><span>Side</span><span class="tag ${pos.side.toLowerCase()}">${pos.side}</span></div>
+    <div class="kv"><span>Entry</span><span>${fmt(pos.entry_price)}</span></div>
+    <div class="kv"><span>Quantity</span><span>${fmt(pos.quantity, 6)}</span></div>
+    <div class="kv"><span>Stop loss</span><span>${fmt(pos.stop_loss)}
+      ${pos.trailing_active ? '<span class="tag">trailing</span>'
+        : pos.breakeven_moved ? '<span class="tag">break-even</span>' : ""}</span></div>
+    <div class="kv"><span>Initial stop</span><span>${fmt(pos.initial_stop)}</span></div>
+    <div class="kv"><span>Targets</span><span>${legs || "—"}</span></div>
+    <div class="kv"><span>Open P&amp;L</span><span class="${signClass(pos.unrealized_pnl)}">
+      ${signed(pos.unrealized_pnl)} (${signed(pos.r_multiple)}R)</span></div>
+    <div class="kv"><span>Bars held</span><span>${pos.bars_held}</span></div>
+    <div class="kv"><span>Confluence</span><span style="max-width:60%;text-align:right">
+      ${(pos.conditions || []).join(", ") || "—"}</span></div>
+  </div>`;
+  setTile("upnl", signed(pos.unrealized_pnl), signClass(pos.unrealized_pnl),
+          "upnl-sub", signed(pos.r_multiple) + "R on open trade");
+}
+
+function renderTrades(trades) {
+  const body = document.getElementById("trades");
+  if (!trades.length) {
+    body.innerHTML = '<tr><td colspan="8" class="empty">No trades yet</td></tr>';
+    return;
+  }
+  body.innerHTML = trades.map((t) => `<tr>
+    <td>${new Date(t.entry_time).toLocaleString(undefined,
+        { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
+    <td><span class="tag ${t.side.toLowerCase()}">${t.side}</span></td>
+    <td>${fmt(t.entry_price)}</td>
+    <td>${t.exit_price ? fmt(t.exit_price) : "—"}</td>
+    <td class="${signClass(t.pnl)}">${signed(t.pnl)}</td>
+    <td class="${signClass(t.r_multiple)}">${signed(t.r_multiple)}</td>
+    <td>${fmt(t.duration_hours, 1)}</td>
+    <td><span class="tag">${(t.exit_reason || "—").replace(/_/g, " ").toLowerCase()}</span></td>
+  </tr>`).join("");
+}
+
+function renderStrategy(status) {
+  const risk = status.risk || {};
+  const sig = status.last_signal;
+  const stream = status.stream || {};
+  const used = risk.trades_today || 0, cap = risk.max_trades_per_day || 0;
+  document.getElementById("strategy").innerHTML = `
+    <div class="kv"><span>State</span><span><code>${status.state}</code></span></div>
+    <div class="kv"><span>Can trade</span><span class="${risk.can_trade ? "pos" : "neg"}">
+      ${risk.can_trade ? "yes" : "no"}</span></div>
+    <div class="kv"><span>Market data</span><span class="${stream.connected ? "pos" : "neg"}">
+      ${stream.connected ? "connected" : "disconnected"}
+      ${stream.reconnects ? `(${stream.reconnects} reconnects)` : ""}</span></div>
+    <div class="kv"><span>Consecutive losses</span><span>${risk.consecutive_losses ?? "—"}</span></div>
+    <div class="kv"><span>Trades today</span><span>${used} / ${cap}</span></div>
+    <div class="bar"><div style="width:${cap ? Math.min(100, (used / cap) * 100) : 0}%"></div></div>
+    ${risk.halt_reason ? `<div class="kv"><span>Halt reason</span>
+      <span class="neg">${risk.halt_reason}</span></div>` : ""}
+    <div class="kv"><span>Last evaluation</span><span>${
+      sig ? `${sig.kind} ${sig.score}/${sig.required}` : "—"}</span></div>
+    ${sig && sig.rejected_by ? `<div class="kv"><span>Skipped because</span>
+      <span style="max-width:62%;text-align:right;color:var(--muted)">${sig.rejected_by}</span></div>` : ""}`;
+}
+
+function renderPerf(s) {
+  document.getElementById("perf").innerHTML = `
+    <div class="kv"><span>Total return</span>
+      <span class="${signClass(s.total_return_pct)}">${pct(s.total_return_pct)}</span></div>
+    <div class="kv"><span>Profit factor</span><span>${fmt(s.profit_factor)}</span></div>
+    <div class="kv"><span>Expectancy</span>
+      <span class="${signClass(s.expectancy_r)}">${signed(s.expectancy_r, 3)}R</span></div>
+    <div class="kv"><span>Sharpe</span><span>${fmt(s.sharpe_ratio)}</span></div>
+    <div class="kv"><span>Max drawdown</span><span class="neg">${pct(s.max_drawdown_pct)}</span></div>
+    <div class="kv"><span>Avg win / loss</span>
+      <span>${fmt(s.avg_win)} / ${fmt(s.avg_loss)}</span></div>
+    <div class="kv"><span>Trades</span>
+      <span>${s.total_trades} (${s.wins}W / ${s.losses}L)</span></div>`;
+}
+
+function renderEvents(events) {
+  const el = document.getElementById("events");
+  if (!events.length) { el.innerHTML = '<div style="color:var(--muted)">No events</div>'; return; }
+  el.innerHTML = events.slice(0, 8).map((e) => `<div class="kv">
+    <span>${new Date(e.timestamp).toLocaleTimeString()}</span>
+    <span style="max-width:70%;text-align:right">
+      <span class="tag">${e.event}</span> ${e.message || ""}</span></div>`).join("");
+}
+
+async function refresh() {
+  try {
+    const [status, summary, trades, equity, events] = await Promise.all([
+      getJSON("/api/status"), getJSON("/api/summary"), getJSON("/api/trades?limit=20"),
+      getJSON("/api/equity?limit=400"), getJSON("/api/events?limit=10"),
+    ]);
+
+    document.getElementById("symbol").textContent = summary.symbol;
+    const modeEl = document.getElementById("mode");
+    modeEl.textContent = summary.mode;
+    modeEl.className = "pill " + (summary.mode === "live" ? "live" : "paper");
+
+    const running = status.running;
+    const halted = status.state === "HALTED_ERROR";
+    const paused = String(status.state).startsWith("PAUSED");
+    document.getElementById("state").innerHTML =
+      `<span class="dot ${halted ? "bad" : paused || !running ? "warn" : "ok"}"></span>${status.state}`;
+    document.getElementById("price").textContent =
+      status.last_price ? fmt(status.last_price) + " USDT" : "—";
+    document.getElementById("updated").textContent =
+      "updated " + new Date().toLocaleTimeString();
+
+    setTile("equity", fmt(summary.equity), "", "equity-sub",
+            `start ${fmt(summary.starting_equity)} · ${pct(summary.total_return_pct)}`);
+    setTile("dpnl", signed(summary.daily_pnl), signClass(summary.daily_pnl));
+    setTile("wpnl", signed(summary.weekly_pnl), signClass(summary.weekly_pnl));
+    setTile("winrate", pct(summary.win_rate, 1), "", "winrate-sub",
+            `${summary.wins}W / ${summary.losses}L of ${summary.total_trades}`);
+    setTile("dd", pct(summary.current_drawdown_pct),
+            summary.current_drawdown_pct > 0 ? "neg" : "neutral",
+            "dd-sub", `max ${pct(summary.max_drawdown_pct)}`);
+
+    renderPosition(status.position);
+    renderTrades(trades.trades);
+    drawCurve(equity.points);
+    renderStrategy(status);
+    renderPerf(summary);
+    renderEvents(events.events);
+  } catch (err) {
+    document.getElementById("state").innerHTML =
+      '<span class="dot bad"></span>dashboard offline';
+    console.error(err);
+  }
+}
+
+refresh();
+setInterval(refresh, REFRESH_MS);
+</script>
+</body>
+</html>

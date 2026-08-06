@@ -1,0 +1,91 @@
+# btcbot -- Docker Compose deployment
+#
+#   cd docker && cp ../.env.example ../.env   # then edit ../.env
+#   docker compose up -d
+#   docker compose logs -f btcbot
+#
+# The default profile runs SQLite only. Add PostgreSQL with:
+#   docker compose --profile postgres up -d
+
+services:
+  btcbot:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: btcbot:1.0.0
+    container_name: btcbot
+    restart: unless-stopped
+
+    env_file:
+      - ../.env
+
+    environment:
+      # Inside the container the dashboard must listen on all interfaces for
+      # the published port to reach it. It is published to host loopback only
+      # (see `ports` below), so it is still not exposed to the network.
+      DASHBOARD_HOST: 0.0.0.0
+      TZ: UTC
+
+    ports:
+      # 127.0.0.1 prefix is deliberate: without it Docker publishes to 0.0.0.0
+      # and bypasses the host firewall, putting an unauthenticated dashboard on
+      # the public internet. Reach it with:
+      #   ssh -L 8000:127.0.0.1:8000 user@your-vps
+      - "127.0.0.1:8000:8000"
+
+    volumes:
+      - btcbot-data:/app/data
+      - btcbot-logs:/app/logs
+
+    # Restart the bot if it wedges. Combined with `restart: unless-stopped`
+    # this gives automatic crash recovery.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 60s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+    stop_grace_period: 30s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+    security_opt:
+      - no-new-privileges:true
+
+    # Modest limits: the bot is not compute-heavy, and a cap contains runaway
+    # memory use from taking the whole VPS down with it.
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: btcbot-postgres
+    restart: unless-stopped
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: btcbot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: btcbot
+    volumes:
+      - btcbot-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U btcbot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Not published: only reachable from the compose network.
+    expose:
+      - "5432"
+
+volumes:
+  btcbot-data:
+  btcbot-logs:
+  btcbot-pgdata:

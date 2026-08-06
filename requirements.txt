@@ -1,0 +1,19 @@
+# Runtime dependencies for btcbot.
+# Pinned to compatible minimum versions; `pip install -e .` uses pyproject.toml instead.
+
+httpx>=0.27
+websockets>=12.0
+pydantic>=2.7
+pydantic-settings>=2.3
+python-dotenv>=1.0
+SQLAlchemy[asyncio]>=2.0.30
+aiosqlite>=0.20
+numpy>=1.26
+pandas>=2.2
+fastapi>=0.110
+uvicorn[standard]>=0.29
+jinja2>=3.1
+typer>=0.12
+
+# Optional: PostgreSQL backend (enable by setting DB_URL to postgresql+asyncpg://...)
+# asyncpg>=0.29

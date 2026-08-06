@@ -1,0 +1,73 @@
+# systemd unit for running btcbot directly on a Linux VPS (no Docker).
+#
+# Install:
+#   sudo cp deploy/btcbot.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now btcbot
+#
+# Watch:  journalctl -u btcbot -f
+# Stop:   sudo systemctl stop btcbot
+#
+# Adjust User, WorkingDirectory and ExecStart to match your install.
+
+[Unit]
+Description=btcbot BTC/USDT trading bot
+Documentation=https://github.com/hkon2011-afk/governor-adamawa
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=btcbot
+Group=btcbot
+WorkingDirectory=/opt/btcbot
+
+# The .env file holds API keys; it must be readable only by this user.
+EnvironmentFile=/opt/btcbot/.env
+Environment=PYTHONUNBUFFERED=1
+
+ExecStart=/opt/btcbot/.venv/bin/btcbot run --mode paper
+
+# Automatic restart after a crash, with a backoff that prevents a crash loop
+# from hammering the Binance API and earning an IP ban.
+Restart=always
+RestartSec=15
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# SIGTERM lets the engine shut down cleanly. Open positions are deliberately
+# LEFT OPEN across a restart -- the exchange-side stop keeps protecting them,
+# which is safer than force-selling on every deploy.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# --- hardening ---------------------------------------------------------
+# A process holding trading API keys should have the smallest possible
+# footprint on the rest of the system.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+
+# The only paths the bot needs to write.
+ReadWritePaths=/opt/btcbot/data /opt/btcbot/logs
+
+# Resource ceilings.
+MemoryMax=1G
+CPUQuota=100%
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=btcbot
+
+[Install]
+WantedBy=multi-user.target

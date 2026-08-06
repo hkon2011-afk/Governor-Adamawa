@@ -1,0 +1,46 @@
+# Secrets -- never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Runtime state
+data/
+logs/
+*.db
+*.db-journal
+*.sqlite3
+*.csv
+
+# Generated reports. The committed sample-run JSON is a deliverable; everything
+# else in here is scratch output from local experiments.
+artifacts/*
+!artifacts/sample_backtest_synthetic.json
+!artifacts/sample_walkforward.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
