@@ -1,5 +1,5 @@
 {
-  "efficiency": 0.9318559093962607,
+  "efficiency": 0.0,
   "combined": {
     "starting_equity": 10000.0,
     "ending_equity": 8964.10374769146,
@@ -34,7 +34,7 @@
     "gross_profit": 3169.5192705617787,
     "gross_loss": 4205.415522870319,
     "trades_per_month": 4.321429030723131,
-    "exposure_pct": 0.0,
+    "exposure_pct": 0.044457304526748974,
     "monthly_returns": {
       "2021-06": 0.0,
       "2021-07": -0.01646982239573226,

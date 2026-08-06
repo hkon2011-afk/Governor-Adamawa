@@ -132,13 +132,22 @@ For each fold it optimises on an in-sample window, applies the winner
 **unchanged** to the out-of-sample window that follows, then rolls forward.
 
 ```
- #  train                     test                       IS CAGR  OOS CAGR   OOS trades
- 1  2023-01-01..2023-09-27    2023-09-27..2023-12-26       18.2%      6.4%           11
- 2  2023-04-01..2023-12-26    2023-12-26..2024-03-25       22.7%     -2.1%            8
+ #  train                    test                       IS CAGR  OOS CAGR  OOS trades
+ 1  2020-09-13..2021-06-10   2021-06-10..2021-09-08       -4.8%     -8.9%           6
+ 2  2020-12-12..2021-09-08   2021-09-08..2021-12-07      -11.7%     -0.8%           4
+ ...
+ 5  2021-09-08..2022-06-05   2022-06-05..2022-09-03       -4.8%     28.5%          20
+ 6  2021-12-07..2022-09-03   2022-09-03..2022-12-02        5.3%      4.9%          18
  ...
 
-Walk-forward efficiency (OOS/IS CAGR): 0.41
+Walk-forward efficiency: n/a -- only 1 window(s) had a positive in-sample CAGR
+(need 3). When the strategy loses money in-sample too, the ratio is not informative.
 ```
+
+That "n/a" is deliberate. The ratio of two negative CAGRs is positive, so a
+strategy that lost money in *both* periods would otherwise report a flattering
+efficiency near 1.0. Windows with a negative in-sample CAGR are excluded, and
+the metric is withheld entirely below three qualifying windows.
 
 **Only the out-of-sample figures carry information.** The in-sample numbers are
 shown so the *gap* is visible, and that gap is the single most useful number in
@@ -240,6 +249,37 @@ Max drawdown  : 3.23%
 Together these two runs establish what a synthetic test can establish: the
 machinery is correct, it profits when a trend exists, and it stops itself when
 losses accumulate. **Neither is evidence about real BTC.**
+
+### Walk-forward on the same synthetic data
+
+`btcbot optimize --synthetic --years 3` produces nine folds. Two things in it
+are worth noting as illustrations of how to read this output:
+
+```
+Combined OUT-OF-SAMPLE performance:
+Equity        : 10,000.00 -> 8,964.10 (-10.36%)
+Trades        : 115 (4.3/month, 4.4% time in market)
+Win rate      : 31.3%   Profit factor: 0.75
+Max drawdown  : 12.29% (453 days)
+Fees paid     : 981.78
+
+Parameter stability across windows:
+  min_conditions       [6, 7, 7, 7, 7, 7, 7, 6, 5]           (most common: 7)
+  atr_stop_multiplier  [1.8, 2.2, 1.8, 2.2, 2.2, 2.2, ...]   (most common: 2.2)
+  min_adx              [26.0, 26.0, 26.0, 26.0, ...]         (most common: 26.0)
+```
+
+**The optimiser always picked the most selective settings available.** On every
+one of the nine windows it chose the highest `min_adx` in the grid, and it
+mostly chose the highest `min_conditions`. On data with no edge, the best
+available parameter set is the one that trades least — which is exactly what a
+sensible optimiser should conclude, and a good sign the objective function is
+not being gamed by noise.
+
+**`min_adx` was perfectly stable; `min_conditions` was not.** That contrast is
+the kind of signal to look for on real data: a parameter that lands on the same
+value every window is more likely to reflect something structural than one that
+wanders.
 
 ### Getting a real result
 

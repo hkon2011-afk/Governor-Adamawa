@@ -472,9 +472,12 @@ def report(
                 for r in curve
             ] or [datetime.now(UTC)]
 
+            from btcbot.dashboard.app import _sample_interval_seconds
+
             result = compute_report(
                 trades, equity_values, timestamps,
-                settings.paper_starting_balance, bar_seconds=300.0,
+                settings.paper_starting_balance,
+                bar_seconds=_sample_interval_seconds(timestamps),
             )
             typer.echo(result.summary())
             if result.monthly_returns:

@@ -20,7 +20,7 @@ Do not trade with money you need.
   anything. If you need advice, speak to a licensed professional.
 - **Not a guaranteed system.** No trading strategy wins consistently. Any
   system, including this one, can and will have losing months and losing years.
-- **Not audited.** It has 277 automated tests and careful review, and it is
+- **Not audited.** It has 281 automated tests and careful review, and it is
   still software written by people. It may contain bugs that lose money.
 - **Not maintained on your behalf.** Markets, exchange APIs and fee structures
   change. Code that worked last year may not work today.

@@ -65,7 +65,7 @@ market data comes from public endpoints. Keys are only required for `--mode live
 ```bash
 btcbot version
 btcbot config                      # effective settings; prints no secrets
-pytest -q                          # expect 277 passed
+pytest -q                          # expect 281 passed
 ```
 
 A quick end-to-end check that needs no network at all:

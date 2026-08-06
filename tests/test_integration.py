@@ -11,7 +11,7 @@ tests and then disagree at the seams.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -400,3 +400,38 @@ class TestConfigValidation:
 
         with pytest.raises(ValidationError):
             RiskSettings(_env_file=None, risk_per_trade_pct=0.05)  # 5% is far too high
+
+
+class TestSampleIntervalInference:
+    """Sharpe is annualised by the sampling frequency, so getting the interval
+    wrong makes the headline risk-adjusted number meaningless."""
+
+    def test_regular_spacing_is_measured(self):
+        from btcbot.dashboard.app import _sample_interval_seconds
+
+        base = datetime(2024, 6, 1, tzinfo=UTC)
+        stamps = [base + timedelta(seconds=300 * i) for i in range(10)]
+        assert _sample_interval_seconds(stamps) == 300.0
+
+    def test_daily_spacing_is_not_assumed_to_be_five_minutes(self):
+        from btcbot.dashboard.app import _sample_interval_seconds
+
+        base = datetime(2024, 6, 1, tzinfo=UTC)
+        stamps = [base + timedelta(days=i) for i in range(10)]
+        assert _sample_interval_seconds(stamps) == 86_400.0
+
+    def test_median_ignores_a_downtime_gap(self):
+        """A stopped bot leaves a large gap; the median must not follow it."""
+        from btcbot.dashboard.app import _sample_interval_seconds
+
+        base = datetime(2024, 6, 1, tzinfo=UTC)
+        stamps = [base + timedelta(seconds=300 * i) for i in range(20)]
+        stamps.append(stamps[-1] + timedelta(days=3))  # outage
+        stamps += [stamps[-1] + timedelta(seconds=300 * i) for i in range(1, 20)]
+        assert _sample_interval_seconds(stamps) == 300.0
+
+    def test_too_few_points_falls_back(self):
+        from btcbot.dashboard.app import DEFAULT_SAMPLE_SECONDS, _sample_interval_seconds
+
+        assert _sample_interval_seconds([]) == DEFAULT_SAMPLE_SECONDS
+        assert _sample_interval_seconds([datetime.now(UTC)]) == DEFAULT_SAMPLE_SECONDS

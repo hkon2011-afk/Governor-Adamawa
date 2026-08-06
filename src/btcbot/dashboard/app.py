@@ -29,6 +29,32 @@ log = get_logger("dashboard")
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
 
+# Fallback sampling interval when the spacing cannot be measured. Matches
+# EQUITY_SNAPSHOT_SECONDS in the engine.
+DEFAULT_SAMPLE_SECONDS = 300.0
+
+
+def _sample_interval_seconds(timestamps: list[datetime]) -> float:
+    """Median spacing between equity snapshots, in seconds.
+
+    Sharpe is annualised by the sampling frequency, so assuming a fixed 300s
+    interval produces a badly wrong number whenever the real spacing differs --
+    and it routinely does, because snapshots stop while the bot is stopped and
+    resume afterwards, leaving multi-hour gaps. Measuring the actual median
+    spacing (robust to those gaps in a way the mean is not) keeps the ratio
+    honest.
+    """
+    if len(timestamps) < 2:
+        return DEFAULT_SAMPLE_SECONDS
+    deltas = sorted(
+        (b - a).total_seconds()
+        for a, b in zip(timestamps, timestamps[1:], strict=False)
+        if (b - a).total_seconds() > 0
+    )
+    if not deltas:
+        return DEFAULT_SAMPLE_SECONDS
+    return deltas[len(deltas) // 2]
+
 
 def create_app(
     settings: Settings,
@@ -121,7 +147,7 @@ def create_app(
             equity_curve=equity_values or [starting],
             timestamps=timestamps or [now],
             starting_equity=starting,
-            bar_seconds=300.0,
+            bar_seconds=_sample_interval_seconds(timestamps),
         )
 
         engine = app.state.engine

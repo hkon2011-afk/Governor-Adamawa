@@ -67,7 +67,7 @@ Verify the install:
 ```bash
 btcbot version
 btcbot config          # prints effective settings; never prints secrets
-pytest -q              # 277 tests
+pytest -q              # 281 tests
 ```
 
 Backtest, then paper trade:
@@ -256,7 +256,7 @@ ssh -L 8000:127.0.0.1:8000 user@your-vps
 ## Testing
 
 ```bash
-pytest -q                                    # 277 tests
+pytest -q                                    # 281 tests
 pytest --cov=btcbot --cov-report=term-missing
 ```
 
