@@ -1,0 +1,332 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   CatalogValue design tokens
+
+   Light is the default (financial documents are read on white), dark is a
+   first-class alternative rather than an inverted afterthought. Every colour is
+   defined on :root so nothing depends on a media query resolving; the dark
+   values are then redefined for both `prefers-color-scheme` and an explicit
+   `data-theme="dark"` so the in-app toggle wins in either direction.
+--------------------------------------------------------------------------- */
+
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #f2f4f8;
+  --surface-3: #e9edf4;
+  --border: #dde3ec;
+  --border-strong: #c6cfdd;
+
+  --text: #0b1220;
+  --text-muted: #5a6580;
+  --text-subtle: #8b95aa;
+
+  --accent: #1b4fa0;
+  --accent-hover: #163f82;
+  --accent-soft: #e8effb;
+  --accent-text: #ffffff;
+
+  --positive: #0f7a52;
+  --positive-soft: #e4f4ec;
+  --negative: #b03030;
+  --negative-soft: #fbeaea;
+  --warning: #9a6a12;
+  --warning-soft: #fbf2df;
+  --info: #1b5e8f;
+  --info-soft: #e6f1f8;
+
+  /* Categorical series for charts — distinguishable in both themes and for
+     the common forms of colour-vision deficiency. */
+  --series-1: #1b4fa0;
+  --series-2: #0f8b8d;
+  --series-3: #b8860b;
+  --series-4: #8b4a9c;
+  --series-5: #c05621;
+  --series-6: #4a6572;
+
+  --grid: #e4e9f1;
+  --axis: #97a1b4;
+
+  --shadow-sm: 0 1px 2px rgba(11, 18, 32, 0.05);
+  --shadow-md: 0 2px 8px rgba(11, 18, 32, 0.07), 0 1px 2px rgba(11, 18, 32, 0.04);
+  --shadow-lg: 0 8px 28px rgba(11, 18, 32, 0.1);
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-lg: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #080b12;
+    --surface: #0e131d;
+    --surface-2: #141a26;
+    --surface-3: #1c2434;
+    --border: #222c3d;
+    --border-strong: #34405626;
+
+    --text: #e8ecf4;
+    --text-muted: #97a1b4;
+    --text-subtle: #6b7689;
+
+    --accent: #5b93e8;
+    --accent-hover: #7aa8ee;
+    --accent-soft: #142440;
+    --accent-text: #06101f;
+
+    --positive: #3ec98d;
+    --positive-soft: #0f2a20;
+    --negative: #f0736b;
+    --negative-soft: #2c1414;
+    --warning: #e0b45c;
+    --warning-soft: #2c2312;
+    --info: #62b6e8;
+    --info-soft: #10222e;
+
+    --series-1: #5b93e8;
+    --series-2: #35c2bd;
+    --series-3: #e0b45c;
+    --series-4: #b98ce0;
+    --series-5: #f0916b;
+    --series-6: #8fa3b8;
+
+    --grid: #1c2434;
+    --axis: #55607a;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 10px 34px rgba(0, 0, 0, 0.55);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #080b12;
+  --surface: #0e131d;
+  --surface-2: #141a26;
+  --surface-3: #1c2434;
+  --border: #222c3d;
+  --border-strong: #34405626;
+
+  --text: #e8ecf4;
+  --text-muted: #97a1b4;
+  --text-subtle: #6b7689;
+
+  --accent: #5b93e8;
+  --accent-hover: #7aa8ee;
+  --accent-soft: #142440;
+  --accent-text: #06101f;
+
+  --positive: #3ec98d;
+  --positive-soft: #0f2a20;
+  --negative: #f0736b;
+  --negative-soft: #2c1414;
+  --warning: #e0b45c;
+  --warning-soft: #2c2312;
+  --info: #62b6e8;
+  --info-soft: #10222e;
+
+  --series-1: #5b93e8;
+  --series-2: #35c2bd;
+  --series-3: #e0b45c;
+  --series-4: #b98ce0;
+  --series-5: #f0916b;
+  --series-6: #8fa3b8;
+
+  --grid: #1c2434;
+  --axis: #55607a;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 10px 34px rgba(0, 0, 0, 0.55);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-subtle: var(--text-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-text);
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative: var(--negative);
+  --color-negative-soft: var(--negative-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --radius-card: var(--radius);
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100dvh;
+}
+
+/* Tabular figures everywhere a number is compared vertically. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Section label used above cards and charts. */
+.eyebrow {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  font-weight: 600;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  /* Grid and flex items default to min-width:auto, which resolves to their
+     min-content width. A card containing a wide chart or table would therefore
+     push the page wider than the viewport instead of letting its own .scroll-x
+     container scroll. This makes every card shrinkable, which is what keeps the
+     dashboard from scrolling horizontally on a phone. */
+  min-width: 0;
+}
+
+.focus-ring:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Inputs -------------------------------------------------------------- */
+
+input,
+select,
+textarea {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-subtle);
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Scrollbars ----------------------------------------------------------- */
+
+.scroll-x {
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.scroll-x::-webkit-scrollbar {
+  height: 8px;
+}
+.scroll-x::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+/* Recharts hooks ------------------------------------------------------- */
+
+.recharts-cartesian-axis-tick text {
+  fill: var(--axis);
+  font-size: 11px;
+}
+.recharts-cartesian-grid line {
+  stroke: var(--grid);
+}
+.recharts-surface:focus {
+  outline: none;
+}
+.recharts-default-tooltip {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-sm) !important;
+  box-shadow: var(--shadow-md);
+}
+
+/* Motion --------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 37%, var(--surface-2) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+/* Print ---------------------------------------------------------------- */
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+}
