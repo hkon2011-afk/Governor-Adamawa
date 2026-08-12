@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meanrev"
+version = "0.1.0"
+description = "Statistically-gated crypto mean-reversion trading bot with hard risk limits"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pandas>=2.0", "numpy>=1.24"]
+
+[project.optional-dependencies]
+exchange = ["ccxt>=4.2"]
+yaml = ["PyYAML>=6.0"]
+dashboard = ["fastapi>=0.110", "uvicorn>=0.27"]
+dev = ["pytest>=8.0", "pytest-cov>=4.1"]
+
+[project.scripts]
+meanrev = "meanrev.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["meanrev*"]
+
+[tool.setuptools.package-data]
+meanrev = ["database/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

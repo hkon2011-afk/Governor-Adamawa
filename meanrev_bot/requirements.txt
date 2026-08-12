@@ -1,0 +1,17 @@
+# Core (required for backtesting, paper trading and the full test suite)
+pandas>=2.0
+numpy>=1.24
+
+# Exchange connectivity (required only for `fetch`, paper-on-live-data and live)
+ccxt>=4.2
+
+# Configuration files in YAML (JSON works without this)
+PyYAML>=6.0
+
+# Web dashboard (the console dashboard needs nothing)
+fastapi>=0.110
+uvicorn>=0.27
+
+# Development / testing
+pytest>=8.0
+pytest-cov>=4.1

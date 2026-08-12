@@ -1,0 +1,217 @@
+# =============================================================================
+# Mean-reversion bot - example configuration
+# =============================================================================
+# These are STARTING POINTS, not validated optimal values. Every threshold here
+# must be tested on your own data, for your own symbols, before it means
+# anything. Run `meanrev diagnose` to see which of these is actually binding.
+#
+# Load with:  meanrev backtest --config config/config.example.yaml
+# Override:   meanrev backtest -c ... --set risk.risk_per_trade_pct=0.5
+# Or via env: MEANREV_RISK__RISK_PER_TRADE_PCT=0.5
+# =============================================================================
+
+# backtest | paper | live   (live ALSO requires live.confirm_live below)
+mode: paper
+
+exchange:
+  id: binance
+  market_type: spot          # spot | swap | future
+  testnet: true              # use the venue's sandbox where available
+  quote_currency: USDT
+  api_key_env: EXCHANGE_API_KEY      # variable NAMES only - never the values
+  api_secret_env: EXCHANGE_API_SECRET
+  max_clock_skew_ms: 2000    # beyond this, new entries are blocked
+  max_retries: 4
+  retry_backoff_s: 2.0
+
+universe:
+  # Candidates, not a mandate: each must pass the liquidity screen below.
+  symbols: [BTC/USDT, ETH/USDT, SOL/USDT, BNB/USDT]
+  max_active_symbols: 3
+  min_quote_volume_24h: 50000000
+  max_spread_bps: 5.0
+  min_book_depth_quote: 100000
+  min_atr_pct: 0.15          # too quiet: the range cannot pay the costs
+  max_atr_pct: 3.0           # too wild: stops become meaningless
+  max_expected_slippage_bps: 8.0
+  rank_by: liquidity_score
+
+timeframes:
+  execution: 15m             # where entries and exits are decided
+  confirmation: 1h           # secondary agreement
+  trend: 4h                  # regime filter (200 EMA lives here)
+
+indicators:
+  bb_period: 20
+  bb_std: 2.0
+  rsi_period: 14
+  atr_period: 14
+  adx_period: 14
+  zscore_period: 20
+  ema_fast_period: 50
+  ema_trend_period: 200
+  bbw_percentile_lookback: 250
+  vwap_period: 96            # ~1 day of 15m bars
+  swing_lookback: 20
+  roc_period: 12
+  atr_baseline_period: 100   # slow ATR, used to detect volatility spikes
+
+regime:
+  adx_range_max: 20.0        # below this: no meaningful trend
+  adx_trend_min: 28.0        # above this: a trend strong enough to veto entries
+  ema_slope_lookback: 20
+  ema_slope_strong_pct: 0.35
+  ema_distance_strong_atr: 3.0
+  bbw_percentile_high: 0.90
+  bbw_percentile_squeeze: 0.05
+  atr_expansion_ratio: 2.0
+  abnormal_move_pct: 4.0
+  abnormal_move_bars: 4
+  require_htf_alignment: true
+
+entry:
+  rsi_oversold: 30.0
+  rsi_overbought: 70.0
+  zscore_long: -2.0
+  zscore_short: 2.0
+  require_band_touch: true
+  band_penetration_atr: 0.0
+  # none | candle | rsi_turn | close_back_inside | strict
+  confirmation: close_back_inside
+  max_bars_since_touch: 3
+  # Mean reversion is high-win-rate / low-R:R by construction, so the binding
+  # constraint is the breakeven win rate implied by the geometry, not R:R.
+  min_reward_risk: 0.5
+  max_breakeven_win_rate: 0.70
+  min_net_edge_bps: 15.0
+  cooldown_bars_after_exit: 4
+  allow_shorts: true
+  max_entries_per_symbol_per_day: 4
+
+exit:
+  # bb_mid | rolling_mean | vwap | atr | conservative (nearest valid estimate)
+  take_profit_mode: conservative
+  tp_atr_mult: 1.5
+  tp_shrink_atr: 0.1
+  # atr | band | swing | widest (furthest of the three - most conservative)
+  stop_mode: widest
+  stop_atr_mult: 1.5
+  stop_band_buffer_atr: 0.5
+  stop_swing_buffer_atr: 0.25
+  max_stop_atr: 4.0          # hard cap; an uncapped structural stop is a trap
+  time_stop_bars: 48         # the thesis expires
+  exit_on_regime_invalid: true
+  exit_on_opposite_band: true
+  breakeven_at_r: 0.0        # 0 disables
+  trail_atr_mult: 0.0        # 0 disables
+
+risk:
+  risk_per_trade_pct: 0.25
+  max_risk_per_trade_pct: 1.0      # hard ceiling; >2% is rejected outright
+  max_position_pct: 5.0
+  max_exposure_per_asset_pct: 5.0
+  max_portfolio_exposure_pct: 10.0
+  max_concurrent_positions: 3
+  max_daily_loss_pct: 2.0
+  max_weekly_loss_pct: 5.0
+  max_drawdown_pct: 10.0           # latches until a human resets it
+  max_consecutive_losses: 4
+  max_trades_per_day: 12
+  cooldown_minutes_after_loss: 30
+  cooldown_minutes_after_streak: 240
+  reduce_risk_at_drawdown_pct: 5.0
+  reduced_risk_multiplier: 0.5     # can only reduce - never amplify
+
+grid:
+  # Bounded scale-in, NOT a martingale grid. size_scale > 1.0 is rejected by
+  # the config validator.
+  enabled: false
+  max_entries: 2
+  spacing_atr: 1.0
+  size_scale: 0.5
+  max_total_risk_mult: 1.5
+  shared_stop: true
+
+costs:
+  # Set these to YOUR venue's actual fee tier. Optimistic costs are the most
+  # common reason a profitable backtest becomes an unprofitable account.
+  taker_fee_bps: 5.0
+  maker_fee_bps: 2.0
+  spread_bps: 2.0
+  slippage_bps: 2.0
+  slippage_spread_mult: 0.5
+  stop_slippage_bps: 6.0      # stops fill into a moving market
+  entry_order_type: limit
+  exit_order_type: limit
+  stop_order_type: stop_market
+  latency_ms: 250
+  partial_fill_prob: 0.0      # backtest stress knobs
+  reject_prob: 0.0
+
+news:
+  enabled: true
+  blackout_before_minutes: 30
+  blackout_after_minutes: 30
+  providers: [static_calendar]
+  calendar_path: config/economic_calendar.json
+  fail_safe: true             # provider down -> no new entries. Keep this true.
+  max_staleness_minutes: 180
+  min_impact: high
+  close_positions_before_event: false
+
+circuit_breaker:
+  enabled: true
+  atr_spike_ratio: 2.0
+  bbw_spike_ratio: 2.5
+  move_pct_threshold: 3.0
+  move_lookback_bars: 4
+  max_spread_bps: 15.0
+  min_book_depth_quote: 50000
+  max_data_staleness_seconds: 180
+  cooldown_minutes: 60
+  flatten_positions: false    # keep the stops; do not panic-close
+
+backtest:
+  initial_equity: 10000.0
+  start: null                 # e.g. "2021-01-01"
+  end: null
+  data_dir: data
+  warmup_bars: null           # null -> derived (200 EMA on 4h = 3200 15m bars)
+  seed: 7
+
+validation:
+  # The deployment gate. Deliberately hard to pass.
+  min_trades: 100
+  min_profit_factor: 1.25
+  min_expectancy_r: 0.05
+  max_drawdown_pct: 15.0
+  min_sharpe: 0.7
+  min_oos_share_of_is: 0.5
+  max_ruin_probability: 0.02
+  mc_drawdown_percentile: 0.95
+  mc_max_drawdown_pct: 25.0
+  min_profitable_regimes: 0.6
+
+database:
+  url: sqlite:///data/meanrev.db
+
+dashboard:
+  enabled: true
+  host: 127.0.0.1             # do not expose this publicly
+  port: 8787
+  refresh_seconds: 5
+
+logging:
+  level: INFO
+  directory: logs
+  json_lines: true
+
+live:
+  poll_seconds: 20
+  reconcile_seconds: 60
+  max_data_staleness_seconds: 180
+  place_exchange_stops: true  # protection survives a bot outage
+  # Live trading needs BOTH mode: live AND this flag. Leave it false until you
+  # have completed stages 1-4 of the deployment ladder.
+  confirm_live: false
+  max_live_equity: 0.0        # 0 = uncapped; set a cap during rollout
