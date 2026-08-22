@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LON–ABV Fare Board</title>
+<meta name="description" content="Cheapest LHR/LON to Abuja return fares in August 2026 with two checked bags, pulled from live flight search and laid out like an airport departure board." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a121d;
+    --panel: #10192a;
+    --panel-2: #152134;
+    --raised: #1a2740;
+    --hairline: #253954;
+    --hairline-soft: #1c2b42;
+    --text: #e9eef5;
+    --text-dim: #93a8c2;
+    --text-faint: #5f7692;
+    --amber: #f5a623;
+    --amber-soft: rgba(245,166,35,0.14);
+    --good: #34d17f;
+    --good-soft: rgba(52,209,127,0.14);
+    --info: #5aa9e6;
+    --info-soft: rgba(90,169,230,0.14);
+    --warn: #e2703a;
+    --warn-soft: rgba(226,112,58,0.14);
+    --shadow: 0 20px 50px -20px rgba(0,0,0,0.6);
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background:var(--amber); color:#231400; }
+
+  a{ color:var(--info); text-decoration:none; }
+  a:hover{ text-decoration:underline; }
+  a:focus-visible, button:focus-visible, input:focus-visible{
+    outline:2px solid var(--amber); outline-offset:2px;
+  }
+
+  h1,h2,h3{ font-family:"Big Shoulders Display", "Arial Narrow", sans-serif; text-wrap:balance; margin:0; letter-spacing:0.01em; }
+  .num, .mono, table, input[type="date"]{ font-family:"IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+  .wrap{ max-width:1100px; margin:0 auto; padding:0 20px 80px; }
+
+  /* ---------- Board header ---------- */
+  .board-strip{
+    background:linear-gradient(180deg, #0d1728, #0a121d 70%);
+    border-bottom:1px solid var(--hairline);
+  }
+  .board-inner{
+    max-width:1100px; margin:0 auto; padding:28px 20px 22px;
+    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:18px;
+  }
+  .brand{
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .brand .eyebrow{
+    font-family:"IBM Plex Mono", monospace; font-size:11px; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--amber); display:flex; align-items:center; gap:8px;
+  }
+  .brand .eyebrow::before{ content:"●"; font-size:8px; color:var(--good); animation:blink 2.4s step-end infinite; }
+  @keyframes blink{ 50%{ opacity:0.25; } }
+  .route-line{
+    font-size:clamp(30px, 5.4vw, 46px); font-weight:800; line-height:1;
+    display:flex; align-items:center; gap:14px; color:var(--text);
+  }
+  .route-line .arrow{ color:var(--text-faint); font-weight:600; font-size:0.7em; }
+  .route-line .code{ font-family:"IBM Plex Mono", monospace; background:var(--amber-soft); color:var(--amber);
+    padding:2px 10px; border-radius:4px; font-size:0.55em; font-weight:700; letter-spacing:0.04em; }
+  .board-meta{
+    font-family:"IBM Plex Mono", monospace; font-size:12.5px; color:var(--text-dim);
+    display:flex; gap:22px; flex-wrap:wrap;
+  }
+  .board-meta strong{ color:var(--text); font-weight:600; }
+
+  /* ---------- Hero fares ---------- */
+  .hero-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:16px;
+    margin:28px 0 8px;
+  }
+  .fare-card{
+    background:var(--panel); border:1px solid var(--hairline); border-radius:10px;
+    padding:22px 22px 20px; box-shadow:var(--shadow); position:relative; overflow:hidden;
+  }
+  .fare-card::before{
+    content:""; position:absolute; inset:0 0 auto 0; height:3px;
+  }
+  .fare-card.top::before{ background:var(--good); }
+  .fare-card.value::before{ background:var(--info); }
+  .fare-tag{
+    font-family:"IBM Plex Mono", monospace; font-size:10.5px; letter-spacing:0.14em; text-transform:uppercase;
+    padding:3px 8px; border-radius:20px; display:inline-flex; align-items:center; gap:6px; margin-bottom:14px;
+  }
+  .fare-card.top .fare-tag{ background:var(--good-soft); color:var(--good); }
+  .fare-card.value .fare-tag{ background:var(--info-soft); color:var(--info); }
+  .fare-price{ font-size:44px; font-weight:800; color:var(--text); line-height:1; display:flex; align-items:baseline; gap:8px; }
+  .fare-price small{ font-family:"IBM Plex Mono", monospace; font-size:13px; color:var(--text-dim); font-weight:500; }
+  .fare-route{ margin-top:14px; font-size:13px; color:var(--text-dim); }
+  .fare-route .leg{ display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-top:1px dashed var(--hairline-soft); }
+  .fare-route .leg:first-child{ border-top:none; }
+  .fare-route .leg span:first-child{ color:var(--text); }
+  .fare-foot{ display:flex; align-items:center; justify-content:space-between; margin-top:16px; gap:10px; flex-wrap:wrap; }
+  .bag-pill{
+    font-family:"IBM Plex Mono", monospace; font-size:11px; color:var(--good); background:var(--good-soft);
+    padding:4px 9px; border-radius:5px; display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn{
+    font-family:"IBM Plex Mono", monospace; font-size:12px; font-weight:600; letter-spacing:0.04em;
+    background:var(--amber); color:#241500; padding:9px 14px; border-radius:6px; border:none; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+  }
+  .btn:hover{ background:#ffb734; text-decoration:none; }
+  .btn.ghost{ background:transparent; border:1px solid var(--hairline); color:var(--text); }
+  .btn.ghost:hover{ border-color:var(--info); color:var(--info); background:transparent; }
+
+  /* ---------- Sections ---------- */
+  section.block{ margin-top:44px; }
+  .block-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  .block-head h2{ font-size:24px; font-weight:700; }
+  .block-head p{ margin:4px 0 0; color:var(--text-dim); font-size:14px; max-width:60ch; }
+
+  .controls{
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px;
+    font-family:"IBM Plex Mono", monospace; font-size:12px;
+  }
+  .controls button{
+    background:var(--panel-2); border:1px solid var(--hairline); color:var(--text-dim);
+    padding:7px 12px; border-radius:6px; cursor:pointer; font:inherit; letter-spacing:0.02em;
+  }
+  .controls button.active{ background:var(--amber-soft); border-color:var(--amber); color:var(--amber); }
+  .controls label{
+    display:inline-flex; align-items:center; gap:6px; color:var(--text-dim); cursor:pointer;
+    background:var(--panel-2); border:1px solid var(--hairline); padding:7px 12px; border-radius:6px;
+  }
+  .controls input[type="checkbox"]{ accent-color:var(--amber); }
+
+  .board{
+    background:var(--panel); border:1px solid var(--hairline); border-radius:10px; overflow-x:auto; box-shadow:var(--shadow);
+  }
+  table{ width:100%; border-collapse:collapse; font-size:13px; min-width:760px; }
+  thead th{
+    text-align:left; font-family:"IBM Plex Mono", monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--text-faint); padding:12px 14px; border-bottom:1px solid var(--hairline); white-space:nowrap;
+  }
+  tbody td{ padding:13px 14px; border-bottom:1px solid var(--hairline-soft); color:var(--text-dim); vertical-align:middle; }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background:var(--panel-2); }
+  td.strong{ color:var(--text); font-weight:600; }
+  .price-cell{ font-weight:700; color:var(--text); font-size:14.5px; }
+  .badge{ font-size:10.5px; padding:3px 7px; border-radius:5px; letter-spacing:0.04em; display:inline-block; }
+  .badge.good{ background:var(--good-soft); color:var(--good); }
+  .badge.warn{ background:var(--warn-soft); color:var(--warn); }
+  .badge.info{ background:var(--info-soft); color:var(--info); }
+  .row-link{ font-family:"IBM Plex Mono", monospace; font-size:11.5px; }
+
+  /* ---------- Alt fares ---------- */
+  .alt-list{ display:grid; gap:10px; }
+  .alt-row{
+    background:var(--panel); border:1px solid var(--hairline); border-radius:8px; padding:14px 16px;
+    display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;
+  }
+  .alt-row .who{ display:flex; flex-direction:column; gap:3px; min-width:220px; }
+  .alt-row .who strong{ font-size:14px; }
+  .alt-row .who span{ font-size:12px; color:var(--text-dim); font-family:"IBM Plex Mono", monospace; }
+  .alt-row .price{ font-size:20px; font-weight:700; font-family:"IBM Plex Mono", monospace; }
+
+  /* ---------- Custom search ---------- */
+  .search-panel{
+    background:var(--panel); border:1px solid var(--hairline); border-radius:10px; padding:24px; box-shadow:var(--shadow);
+  }
+  .search-grid{ display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; }
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{ font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-faint); font-family:"IBM Plex Mono", monospace; }
+  .field input, .field select{
+    background:var(--panel-2); border:1px solid var(--hairline); border-radius:6px; color:var(--text);
+    padding:9px 10px; font-size:13px; font-family:"IBM Plex Mono", monospace;
+  }
+  .search-links{ display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+
+  footer{ margin-top:56px; padding-top:22px; border-top:1px solid var(--hairline); color:var(--text-faint); font-size:12.5px; }
+  footer p{ max-width:75ch; }
+  footer code{ font-family:"IBM Plex Mono", monospace; background:var(--panel-2); padding:1px 5px; border-radius:4px; }
+
+  @media (prefers-reduced-motion: reduce){
+    .brand .eyebrow::before{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="board-strip">
+  <div class="board-inner">
+    <div class="brand">
+      <span class="eyebrow">Live fare snapshot · 22 Aug 2026</span>
+      <div class="route-line">
+        <span class="code">LON</span><span class="arrow">⇄</span><span class="code">ABV</span>
+      </div>
+    </div>
+    <div class="board-meta">
+      <span>Trip <strong>Return</strong></span>
+      <span>Window <strong>August 2026</strong></span>
+      <span>Passengers <strong>1 adult</strong></span>
+      <span>Baggage <strong>2 checked + 1 cabin</strong></span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <section class="hero-grid" aria-label="Top fares">
+    <div class="fare-card top">
+      <span class="fare-tag">✦ Cheapest — fully within August</span>
+      <div class="fare-price">£1,636.69 <small>GBP · all-in, 2 bags incl.</small></div>
+      <div class="fare-route">
+        <div class="leg"><span>22 Aug, 07:30 LHR → 16:20 ABV</span><span>Lufthansa · 1 stop FRA</span></div>
+        <div class="leg"><span>29 Aug, 22:20 ABV → 30 Aug 08:40 LHR</span><span>7 nights</span></div>
+      </div>
+      <div class="fare-foot">
+        <span class="bag-pill">✓ 2 checked bags priced in</span>
+        <a class="btn" href="https://kiwi.com/u/dn3gg7" target="_blank" rel="noopener">Book on Kiwi ↗</a>
+      </div>
+    </div>
+    <div class="fare-card value">
+      <span class="fare-tag">◆ Lowest fare found — flexible return</span>
+      <div class="fare-price">£1,177.69 <small>GBP · all-in, 2 bags incl.</small></div>
+      <div class="fare-route">
+        <div class="leg"><span>23 Aug, 07:30 LHR → 16:20 ABV</span><span>Lufthansa · 1 stop FRA</span></div>
+        <div class="leg"><span>13 Sep, 22:20 ABV → 14 Sep 14:40 LHR</span><span>21 nights</span></div>
+      </div>
+      <div class="fare-foot">
+        <span class="bag-pill">✓ 2 checked bags priced in</span>
+        <a class="btn" href="https://kiwi.com/u/7sjz4q" target="_blank" rel="noopener">Book on Kiwi ↗</a>
+      </div>
+    </div>
+  </section>
+  <p style="color:var(--text-dim); font-size:12.5px; margin-top:2px;">
+    Return trips departing London this week land back in early September rather than by 31 Aug — with only nine days left in the month, staying fully inside August caps the trip at about a week and costs roughly £460 more than letting the return slip a few days into September.
+  </p>
+
+  <section class="block">
+    <div class="block-head">
+      <h2>All verified fares — 2 checked bags included</h2>
+      <p>Every row below carries 1 cabin bag + 2 checked bags in the quoted price, pulled directly from Kiwi.com's live search. Booking links go straight to that exact itinerary.</p>
+    </div>
+    <div class="controls">
+      <span style="color:var(--text-faint);">Sort:</span>
+      <button data-sort="price" class="active">Price ↑</button>
+      <button data-sort="duration">Duration ↑</button>
+      <button data-sort="depart">Departure date ↑</button>
+      <label><input type="checkbox" id="onlyAugust" /> Only return-by-31-Aug</label>
+    </div>
+    <div class="board">
+      <table id="fareTable">
+        <thead>
+          <tr>
+            <th>Depart</th>
+            <th>Return</th>
+            <th>Airline · via</th>
+            <th>Duration (o/b)</th>
+            <th>Trip</th>
+            <th>Fare</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="block-head">
+      <h2>Cheaper leads — confirm bags before booking</h2>
+      <p>Found via Wego's live metasearch at lower headline prices, routed through Casablanca or Istanbul. These fares were not quoted with baggage broken out — verify 2 checked bags are included or add them at checkout before trusting the total.</p>
+    </div>
+    <div class="alt-list">
+      <div class="alt-row">
+        <div class="who">
+          <strong>Royal Air Maroc · via Casablanca (CMN)</strong>
+          <span>STN 25 Aug 07:25 → ABV 05:55 (+1) · ABV 26 Aug 06:55 → STN 06:20 (+1)</span>
+        </div>
+        <span class="badge warn">Bags unconfirmed</span>
+        <div class="price">$931 <small style="font-size:11px; color:var(--text-dim);">USD, base fare</small></div>
+        <a class="btn ghost" href="https://www.wego.com/flights/searches/cLON-cABV-2026-08-25:cABV-cLON-2026-09-08/economy/1a:0c:0i/b8095ad5997d7837msr:AT809~25~0725~1045-AT587~26~0101~0555=AT586~8~0655~1140-AT808~9~0300~0620/b8095ad5997d7837msr:zh_wego_com:390b9a9e45654c7:ss?ulang=en" target="_blank" rel="noopener">View on Wego ↗</a>
+      </div>
+      <div class="alt-row">
+        <div class="who">
+          <strong>Royal Air Maroc · via Casablanca (CMN)</strong>
+          <span>LGW 25 Aug 16:50 → ABV 05:55 (+1) · ABV 26 Aug 06:55 → LGW 15:50</span>
+        </div>
+        <span class="badge warn">Bags unconfirmed</span>
+        <div class="price">$1,000 <small style="font-size:11px; color:var(--text-dim);">USD, base fare</small></div>
+        <a class="btn ghost" href="https://www.wego.com/flights/searches/cLON-cABV-2026-08-25:cABV-cLON-2026-09-08/economy/1a:0c:0i/b8095ad5997d7837msr:AT803~25~1650~2015-AT587~26~0101~0555=AT586~8~0655~1140-AT802~8~1240~1550/b8095ad5997d7837msr:zh_wego_com:b8cc0f6ac64abf38:ss?ulang=en" target="_blank" rel="noopener">View on Wego ↗</a>
+      </div>
+      <div class="alt-row">
+        <div class="who">
+          <strong>Turkish Airlines · via Istanbul (IST)</strong>
+          <span>STN 25 Aug 17:35 → ABV 19:40 (+1) · ABV 21:25 → STN 09:55</span>
+        </div>
+        <span class="badge warn">Bags unconfirmed</span>
+        <div class="price">$1,044 <small style="font-size:11px; color:var(--text-dim);">USD, base fare</small></div>
+        <a class="btn ghost" href="https://www.wego.com/flights/searches/cLON-cABV-2026-08-25:cABV-cLON-2026-09-08/economy/1a:0c:0i/b8095ad5997d7837msr:TK1244~25~1735~2330-TK623~26~1515~1940=TK624~8~2125~0525-TK1241~9~0750~0955/b8095ad5997d7837msr:zh_wego_com:df4ed1e7fdfbc88e:ss?ulang=en" target="_blank" rel="noopener">View on Wego ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="block-head">
+      <h2>Search your own dates</h2>
+      <p>Pick different travel dates and jump straight into a live search on Kiwi.com or Google Flights, pre-filled for London → Abuja return with 2 checked bags.</p>
+    </div>
+    <div class="search-panel">
+      <div class="search-grid">
+        <div class="field">
+          <label for="dep">Depart</label>
+          <input type="date" id="dep" value="2026-08-25" min="2026-08-22" max="2026-08-31" />
+        </div>
+        <div class="field">
+          <label for="ret">Return</label>
+          <input type="date" id="ret" value="2026-09-01" min="2026-08-23" />
+        </div>
+        <div class="field">
+          <label for="bags">Checked bags</label>
+          <select id="bags">
+            <option value="2" selected>2</option>
+            <option value="1">1</option>
+            <option value="3">3</option>
+          </select>
+        </div>
+      </div>
+      <div class="search-links">
+        <a class="btn" id="kiwiLink" href="#" target="_blank" rel="noopener">Search on Kiwi.com ↗</a>
+        <a class="btn ghost" id="googleLink" href="#" target="_blank" rel="noopener">Search on Google Flights ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>
+      Fares captured <strong>22 Aug 2026</strong> from live Kiwi.com and Wego searches for <code>LON → ABV</code>
+      (any London airport to Nnamdi Azikiwe International, Abuja), 1 adult, economy. Airfares reprice constantly —
+      treat every number here as a snapshot, not a quote, and reconfirm the checked-bag count and total price on the
+      airline or agent's own site before paying. Bookings complete on the linked third-party site; this page does not
+      process payments or hold any fare.
+    </p>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const fares = [
+    { dep:"2026-08-22", ret:"2026-09-01", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"08:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1554.69, url:"https://kiwi.com/u/phrg5x" },
+    { dep:"2026-08-22", ret:"2026-09-01", depT:"19:30", arrT:"16:20", retDepT:"22:20", retArrT:"07:40", airline:"Lufthansa", via:"FRA", durOut:1250, price:1610.38, url:"https://kiwi.com/u/46nhpm" },
+    { dep:"2026-08-22", ret:"2026-08-29", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"08:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1636.69, url:"https://kiwi.com/u/dn3gg7" },
+    { dep:"2026-08-22", ret:"2026-09-01", depT:"19:30", arrT:"16:20", retDepT:"22:20", retArrT:"08:40", airline:"Lufthansa", via:"FRA (London City)", durOut:1250, price:1638.80, url:"https://kiwi.com/u/p8pmqw3" },
+    { dep:"2026-08-22", ret:"2026-08-29", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"10:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1692.38, url:"https://kiwi.com/u/kpkk35" },
+    { dep:"2026-08-22", ret:"2026-08-30", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"07:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1701.38, url:"https://kiwi.com/u/6zjjkzg" },
+    { dep:"2026-08-23", ret:"2026-09-13", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"14:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1177.69, url:"https://kiwi.com/u/7sjz4q" },
+    { dep:"2026-08-23", ret:"2026-09-14", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"16:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1189.00, url:"https://kiwi.com/u/qbukur" },
+    { dep:"2026-08-27", ret:"2026-09-11", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"08:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1208.61, url:"https://kiwi.com/u/hwdc8wf" },
+    { dep:"2026-08-23", ret:"2026-09-13", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"12:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1233.38, url:"https://kiwi.com/u/xuch88" },
+    { dep:"2026-08-23", ret:"2026-09-13", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"08:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1239.71, url:"https://kiwi.com/u/j4fk5z" },
+    { dep:"2026-08-23", ret:"2026-09-07", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"17:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1250.38, url:"https://kiwi.com/u/rgq66r" },
+    { dep:"2026-08-23", ret:"2026-09-04", depT:"07:30", arrT:"16:20", retDepT:"22:20", retArrT:"08:40", airline:"Lufthansa", via:"FRA", durOut:530, price:1251.99, url:"https://kiwi.com/u/cf8bsm" },
+  ];
+
+  const fmtDate = iso => new Date(iso+"T00:00:00").toLocaleDateString("en-GB",{ weekday:"short", day:"2-digit", month:"short" });
+  const nights = (a,b) => Math.round((new Date(b)-new Date(a))/86400000);
+  const fmtDur = m => `${Math.floor(m/60)}h ${m%60}m`;
+  const isAugustOnly = f => new Date(f.ret) <= new Date("2026-08-31");
+
+  const tbody = document.querySelector("#fareTable tbody");
+  let sortKey = "price", onlyAugust = false;
+
+  function render(){
+    let rows = fares.slice();
+    if (onlyAugust) rows = rows.filter(isAugustOnly);
+    rows.sort((a,b)=>{
+      if (sortKey==="price") return a.price-b.price;
+      if (sortKey==="duration") return a.durOut-b.durOut;
+      if (sortKey==="depart") return new Date(a.dep)-new Date(b.dep);
+      return 0;
+    });
+    tbody.innerHTML = rows.map(f=>`
+      <tr>
+        <td class="strong">${fmtDate(f.dep)}<br><span class="row-link">${f.depT} LHR</span></td>
+        <td class="strong">${fmtDate(f.ret)}<br><span class="row-link">${f.retDepT} ABV</span></td>
+        <td>${f.airline}<br><span class="row-link">via ${f.via}</span></td>
+        <td>${fmtDur(f.durOut)}</td>
+        <td>${nights(f.dep,f.ret)} nights ${isAugustOnly(f) ? '<span class="badge good">In Aug</span>' : '<span class="badge info">Into Sep</span>'}</td>
+        <td class="price-cell">£${f.price.toFixed(2)}</td>
+        <td><a class="btn ghost" href="${f.url}" target="_blank" rel="noopener">Book ↗</a></td>
+      </tr>
+    `).join("");
+  }
+
+  document.querySelectorAll(".controls button[data-sort]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      document.querySelectorAll(".controls button[data-sort]").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      sortKey = btn.dataset.sort;
+      render();
+    });
+  });
+  document.getElementById("onlyAugust").addEventListener("change", e=>{
+    onlyAugust = e.target.checked;
+    render();
+  });
+  render();
+
+  // Custom date deep links
+  const depInput = document.getElementById("dep");
+  const retInput = document.getElementById("ret");
+  const bagsInput = document.getElementById("bags");
+  const kiwiLink = document.getElementById("kiwiLink");
+  const googleLink = document.getElementById("googleLink");
+
+  function updateLinks(){
+    const dep = depInput.value, ret = retInput.value, bags = bagsInput.value;
+    kiwiLink.href = `https://www.kiwi.com/en/search/results/london-united-kingdom/abuja-nigeria/${dep}/${ret}?adults=1&holdBags=${bags}`;
+    googleLink.href = `https://www.google.com/travel/flights?q=${encodeURIComponent(
+      `Flights from London to Abuja on ${dep} through ${ret}, round trip, economy, ${bags} checked bags`
+    )}`;
+  }
+  [depInput, retInput, bagsInput].forEach(el => el.addEventListener("input", updateLinks));
+  updateLinks();
+})();
+</script>
+
+</body>
+</html>
