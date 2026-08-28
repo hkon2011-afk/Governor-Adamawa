@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>Government Operations Management System</title>
+<meta name="description" content="Local, offline-capable administrative and financial operations management system for a government office.">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b3a5c'/%3E%3Cpath d='M16 6l9 5v2H7v-2l9-5zM9 15h3v9H9v-9zm5.5 0h3v9h-3v-9zM20 15h3v9h-3v-9zM7 25h18v2H7v-2z' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<a class="skip-link" href="#view">Skip to main content</a>
+
+<div id="app-root">
+
+  <!-- ============ LOADING ============ -->
+  <section id="screen-loading" class="screen screen-centred" aria-live="polite">
+    <div class="boot-card">
+      <div class="boot-mark" aria-hidden="true">GOMS</div>
+      <h1 class="boot-title">Government Operations Management System</h1>
+      <p class="boot-sub" id="boot-status">Starting local database&hellip;</p>
+      <div class="boot-bar" aria-hidden="true"><span></span></div>
+    </div>
+  </section>
+
+  <!-- ============ FIRST RUN SETUP ============ -->
+  <section id="screen-setup" class="screen screen-centred" hidden>
+    <div class="auth-card auth-card-wide">
+      <header class="auth-head">
+        <div class="auth-mark" aria-hidden="true">GOMS</div>
+        <h1>First&#8209;time Setup</h1>
+        <p>Configure your organisation and create the administrator account. This information is stored only on this computer.</p>
+      </header>
+
+      <form id="setup-form" novalidate autocomplete="off">
+        <div class="form-grid">
+          <fieldset class="field-section">
+            <legend>Organisation</legend>
+          </fieldset>
+
+          <div class="field">
+            <label for="su-org">Organisation name <span class="req" aria-hidden="true">*</span></label>
+            <input id="su-org" name="orgName" type="text" required maxlength="120" placeholder="e.g. Ministry of Works and Infrastructure">
+            <p class="field-error" data-error-for="su-org" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="su-dept">Department / Office <span class="req" aria-hidden="true">*</span></label>
+            <input id="su-dept" name="deptName" type="text" required maxlength="120" placeholder="e.g. Department of Finance and Accounts">
+            <p class="field-error" data-error-for="su-dept" role="alert"></p>
+          </div>
+
+          <div class="field field-full">
+            <label for="su-address">Official address</label>
+            <input id="su-address" name="address" type="text" maxlength="200" placeholder="Street, City, Postcode">
+          </div>
+
+          <fieldset class="field-section">
+            <legend>Administrator account</legend>
+          </fieldset>
+
+          <div class="field">
+            <label for="su-name">Administrator full name <span class="req" aria-hidden="true">*</span></label>
+            <input id="su-name" name="fullName" type="text" required maxlength="120" placeholder="e.g. A. Okonkwo">
+            <p class="field-error" data-error-for="su-name" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="su-user">Username <span class="req" aria-hidden="true">*</span></label>
+            <input id="su-user" name="username" type="text" required maxlength="40" autocapitalize="none" spellcheck="false" placeholder="admin">
+            <p class="field-hint">Letters, numbers, dot, dash and underscore only.</p>
+            <p class="field-error" data-error-for="su-user" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="su-pass">Password <span class="req" aria-hidden="true">*</span></label>
+            <input id="su-pass" name="password" type="password" required minlength="8" autocomplete="new-password">
+            <p class="field-hint">Minimum 8 characters. Stored only as a salted PBKDF2 hash.</p>
+            <p class="field-error" data-error-for="su-pass" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="su-pass2">Confirm password <span class="req" aria-hidden="true">*</span></label>
+            <input id="su-pass2" name="password2" type="password" required autocomplete="new-password">
+            <p class="field-error" data-error-for="su-pass2" role="alert"></p>
+          </div>
+
+          <fieldset class="field-section">
+            <legend>Financial configuration</legend>
+          </fieldset>
+
+          <div class="field">
+            <label for="su-currency">Currency <span class="req" aria-hidden="true">*</span></label>
+            <select id="su-currency" name="currency" required>
+              <option value="GBP" selected>GBP — Pound Sterling (£)</option>
+              <option value="USD">USD — US Dollar ($)</option>
+              <option value="EUR">EUR — Euro (€)</option>
+              <option value="NGN">NGN — Nigerian Naira (₦)</option>
+              <option value="GHS">GHS — Ghanaian Cedi (₵)</option>
+              <option value="KES">KES — Kenyan Shilling (KSh)</option>
+              <option value="ZAR">ZAR — South African Rand (R)</option>
+              <option value="CAD">CAD — Canadian Dollar (C$)</option>
+              <option value="AUD">AUD — Australian Dollar (A$)</option>
+              <option value="INR">INR — Indian Rupee (₹)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="su-fy-start">Financial year start <span class="req" aria-hidden="true">*</span></label>
+            <input id="su-fy-start" name="fyStart" type="date" required>
+            <p class="field-error" data-error-for="su-fy-start" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="su-fy-end">Financial year end <span class="req" aria-hidden="true">*</span></label>
+            <input id="su-fy-end" name="fyEnd" type="date" required>
+            <p class="field-error" data-error-for="su-fy-end" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="su-logo">Organisation logo (optional)</label>
+            <input id="su-logo" name="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp">
+            <p class="field-hint">Appears on printed documents. Max 512&nbsp;KB.</p>
+            <div id="su-logo-preview" class="logo-preview" hidden></div>
+          </div>
+        </div>
+
+        <p class="notice notice-info" role="note">
+          <strong>Please note:</strong> this is a local, single&#8209;computer browser application. It is not a
+          certified or production&#8209;grade government server system. Read the security notes in the README
+          before using it for official records.
+        </p>
+
+        <p class="field-error form-error" id="setup-error" role="alert"></p>
+
+        <div class="auth-actions">
+          <button type="submit" class="btn btn-primary btn-lg">Create system &amp; administrator</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ LOGIN ============ -->
+  <section id="screen-login" class="screen screen-centred" hidden>
+    <div class="auth-card">
+      <header class="auth-head">
+        <div class="auth-mark" id="login-logo" aria-hidden="true">GOMS</div>
+        <h1 id="login-org">Government Operations Management System</h1>
+        <p id="login-dept">Please sign in to continue.</p>
+      </header>
+
+      <form id="login-form" novalidate autocomplete="off">
+        <div class="field">
+          <label for="li-user">Username</label>
+          <input id="li-user" name="username" type="text" required autocapitalize="none" spellcheck="false" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="li-pass">Password</label>
+          <div class="input-affix">
+            <input id="li-pass" name="password" type="password" required autocomplete="current-password">
+            <button type="button" class="affix-btn" id="li-toggle" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+        </div>
+        <p class="field-error form-error" id="login-error" role="alert"></p>
+        <div class="auth-actions">
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Sign in</button>
+        </div>
+      </form>
+
+      <div class="auth-foot">
+        <button type="button" class="btn btn-link" id="login-demo">Load demonstration data</button>
+        <span class="auth-foot-sep" aria-hidden="true">·</span>
+        <button type="button" class="btn btn-link" id="login-about">About this system</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ APPLICATION ============ -->
+  <div id="screen-app" class="app-shell" hidden>
+
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-head">
+        <div class="brand">
+          <div class="brand-mark" id="brand-logo" aria-hidden="true">GOMS</div>
+          <div class="brand-text">
+            <span class="brand-org" id="brand-org">Government Operations</span>
+            <span class="brand-dept" id="brand-dept">Management System</span>
+          </div>
+        </div>
+        <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Close navigation">&times;</button>
+      </div>
+      <nav id="sidebar-nav" class="sidebar-nav"></nav>
+      <div class="sidebar-foot">
+        <div class="fy-chip" id="sidebar-fy" title="Active financial year"></div>
+        <div class="ver-chip">v1.0 · local</div>
+      </div>
+    </aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <div class="main-wrap">
+      <header class="topbar" id="topbar">
+        <button type="button" class="icon-btn" id="sidebar-toggle" aria-label="Toggle navigation" aria-expanded="true">
+          <span class="burger" aria-hidden="true"></span>
+        </button>
+
+        <div class="global-search" role="search">
+          <label class="visually-hidden" for="global-search-input">Search all records</label>
+          <span class="gs-icon" aria-hidden="true">&#9906;</span>
+          <input id="global-search-input" type="search" placeholder="Search memos, transactions, staff, documents…"
+                 autocomplete="off" role="combobox" aria-expanded="false" aria-controls="global-search-results" aria-autocomplete="list">
+          <kbd class="gs-kbd" aria-hidden="true">/</kbd>
+          <div id="global-search-results" class="gs-results" role="listbox" aria-label="Search results" hidden></div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="clock" id="topbar-clock" aria-live="off"></div>
+
+          <div class="notif-wrap">
+            <button type="button" class="icon-btn notif-btn" id="notif-btn" aria-label="Notifications" aria-expanded="false" aria-haspopup="true">
+              <span aria-hidden="true">&#9873;</span>
+              <span class="notif-count" id="notif-count" hidden>0</span>
+            </button>
+            <div class="popover notif-panel" id="notif-panel" role="dialog" aria-label="Notifications" hidden></div>
+          </div>
+
+          <div class="user-wrap">
+            <button type="button" class="user-btn" id="user-btn" aria-expanded="false" aria-haspopup="true">
+              <span class="avatar" id="user-avatar" aria-hidden="true">?</span>
+              <span class="user-meta">
+                <span class="user-name" id="user-name">—</span>
+                <span class="user-role" id="user-role">—</span>
+              </span>
+              <span class="caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div class="popover user-panel" id="user-panel" role="menu" aria-label="Account menu" hidden></div>
+          </div>
+        </div>
+      </header>
+
+      <main id="view" class="view" tabindex="-1"></main>
+
+      <footer class="app-foot">
+        <span id="foot-org">Government Operations Management System</span>
+        <span class="app-foot-note">Local browser application — not a certified government server system.</span>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root" role="status" aria-live="polite" aria-atomic="false"></div>
+<div id="print-root" class="print-root" aria-hidden="true"></div>
+
+<noscript>
+  <div class="noscript">This application requires JavaScript to be enabled in your browser.</div>
+</noscript>
+
+<!-- Application modules, loaded in dependency order. Classic scripts (no build step,
+     no ES-module CORS restrictions) so index.html can be opened directly from disk. -->
+<script src="js/utils.js"></script>
+<script src="js/database.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/finance.js"></script>
+<script src="js/memos.js"></script>
+<script src="js/records.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
